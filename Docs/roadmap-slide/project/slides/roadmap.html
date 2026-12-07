@@ -1,0 +1,113 @@
+<section id="roadmap">
+<div class="hdr">
+<div class="depi">
+<div class="depi-tile"><p class="depi-mark">DEPI</p></div>
+<div class="depi-text">
+<p class="depi-name">Digital Egypt Pioneers Initiative</p>
+<p class="depi-track">Track: <span class="trk">AI &amp; Data Science</span></p>
+</div>
+</div>
+<div class="vrule"></div>
+<div class="title-block">
+<h1 class="title">Mashoora<span class="dot">.ai</span></h1>
+<p class="tagline">AI case assistant for Egyptian criminal-defense lawyers</p>
+</div>
+<p class="pill">Defense · 7 Dec 2026</p>
+</div>
+<div class="road">
+<div class="card d1">
+<div class="card-head"><div class="ico orange"><x-icon class="ic" name="Warning"></x-icon></div><h3>Problem</h3></div>
+<ul><li>Long scanned files</li><li>Manual cross-checks</li><li>Chatbots: no sources</li></ul>
+</div>
+<x-connector class="flow"></x-connector>
+<div class="card d2">
+<div class="card-head"><div class="ico cyan"><x-icon class="ic" name="Lightbulb"></x-icon></div><h3>Solution</h3></div>
+<ul><li>Case workspace</li><li>Page-level citations</li><li>Lawyer picks files</li><li>Arabic-first RTL UI</li></ul>
+</div>
+<x-connector class="flow"></x-connector>
+<div class="card d3">
+<div class="card-head"><div class="ico blue"><x-icon class="ic" name="Book"></x-icon></div><h3>Core Features</h3></div>
+<ul><li>OCR + page chunks</li><li>Summary &amp; timeline</li><li>Legal retrieval</li><li>Analysis &amp; Q&amp;A</li></ul>
+</div>
+<x-connector class="flow"></x-connector>
+<div class="card d4">
+<div class="card-head"><div class="ico purple"><x-icon class="ic" name="Lightning"></x-icon></div><h3>AI Components</h3></div>
+<ul><li>LLM map-reduce</li><li>Hybrid RAG + RRF</li><li>pgvector embeddings</li><li>AI Agent: Q&amp;A</li></ul>
+</div>
+<x-connector class="flow"></x-connector>
+<div class="card d5">
+<div class="card-head"><div class="ico green"><x-icon class="ic" name="Lock"></x-icon></div><h3>Trust Layer</h3></div>
+<ul><li>Citation validator</li><li>Row-level security</li><li>File isolation test</li><li>Retry + watchdog</li></ul>
+</div>
+</div>
+<div class="mid">
+<div class="arch">
+<p class="eyebrow">SYSTEM ARCHITECTURE</p>
+<div class="host">
+<!-- L 0,0,208,128  W 253,0,208,128  E 506,0,208,128  N 759,0,208,128  A 1012,0,208,128  S 253,184,714,116 -->
+<div class="node" style="left:0px; top:0px; width:208px; height:128px"><p class="nt">Lawyer</p><p class="ns">Uploads &amp; reviews</p></div>
+<div class="node n-web" style="left:253px; top:0px; width:208px; height:128px"><p class="nt">Web App</p><p class="ns">React · Vercel</p></div>
+<div class="node n-api" style="left:506px; top:0px; width:208px; height:128px"><p class="nt">API Layer</p><p class="ns">Express · Vercel</p></div>
+<div class="node n-n8n" style="left:759px; top:0px; width:208px; height:128px"><p class="nt">n8n Cloud</p><p class="ns">9 workflows · 5 sub-flows</p></div>
+<div class="node n-ai" style="left:1012px; top:0px; width:208px; height:128px"><p class="nt">AI Models</p><p class="ns">OpenAI · OCR</p></div>
+<div class="node n-db" style="left:253px; top:184px; width:714px; height:116px"><p class="nt">Supabase</p><p class="ns">PostgreSQL + pgvector · Auth · Private storage · Realtime · RLS</p></div>
+<p class="note" style="left:0px; top:184px; width:208px">Async runs: instant run_id, live status</p>
+<p class="note" style="left:1012px; top:184px; width:208px">Every run logs model &amp; prompt</p>
+<x-connector class="ac" x1="208" y1="64" x2="253" y2="64"></x-connector>
+<x-connector class="ac" x1="461" y1="64" x2="506" y2="64"></x-connector>
+<x-connector class="ac" x1="714" y1="64" x2="759" y2="64"></x-connector>
+<x-connector class="ac" x1="967" y1="64" x2="1012" y2="64"></x-connector>
+<x-connector class="ac" x1="357" y1="128" x2="357" y2="184" head="both"></x-connector>
+<x-connector class="ac" x1="610" y1="128" x2="610" y2="184" head="both"></x-connector>
+<x-connector class="ac" x1="863" y1="128" x2="863" y2="184" head="both"></x-connector>
+</div>
+</div>
+<div class="stack">
+<p class="eyebrow">TECH STACK</p>
+<div class="chips">
+<p class="chip fe">React 18</p>
+<p class="chip fe">TypeScript</p>
+<p class="chip fe">Tailwind CSS</p>
+<p class="chip fe">react-i18next</p>
+<p class="chip be">Express</p>
+<p class="chip be">Vercel</p>
+<p class="chip n8">n8n Cloud</p>
+<p class="chip db">Supabase</p>
+<p class="chip db">PostgreSQL</p>
+<p class="chip db">pgvector</p>
+<p class="chip ai">GPT-4o</p>
+<p class="chip ai">GPT-4o-mini</p>
+<p class="chip ai">text-embedding-3-small</p>
+</div>
+</div>
+</div>
+<div class="bottom">
+<div class="p-tl">
+<p class="eyebrow">DEVELOPMENT TIMELINE · DEC 2026</p>
+<div class="tl">
+<div class="ph ph1"><p class="date">2 Dec</p><p class="lab">Docs locked</p></div>
+<div class="ph ph2"><p class="date">3 Dec</p><p class="lab">Schema + ingestion</p></div>
+<div class="ph ph3"><p class="date">4 Dec</p><p class="lab">Summary &amp; timeline</p></div>
+<div class="ph ph4"><p class="date">5 Dec</p><p class="lab">Retrieval + analysis</p></div>
+<div class="ph ph5"><p class="date">6 Dec</p><p class="lab">Freeze &amp; test</p></div>
+<div class="ph ph6"><p class="date">7 Dec</p><p class="lab">Live defense</p></div>
+</div>
+<div class="deploy"><x-icon class="dic" name="Cloud"></x-icon><p>Deployed on Vercel (web + API) · n8n Cloud · Supabase</p></div>
+</div>
+<div class="p-out">
+<p class="eyebrow g">PROJECT OUTCOMES</p>
+<div class="outs">
+<div class="oi"><x-icon class="oic" name="CheckCircle"></x-icon><p>Live web app + API</p></div>
+<div class="oi"><x-icon class="oic" name="CheckCircle"></x-icon><p>9 workflows + 5 sub-flows</p></div>
+<div class="oi"><x-icon class="oic" name="CheckCircle"></x-icon><p>Supabase schema + RLS</p></div>
+<div class="oi"><x-icon class="oic" name="CheckCircle"></x-icon><p>Upload-to-retrieval tested</p></div>
+<div class="oi"><x-icon class="oic" name="CheckCircle"></x-icon><p>Full project docs</p></div>
+</div>
+</div>
+<div class="p-next">
+<p class="eyebrow o">NEXT STEPS</p>
+<ul><li>More lawyer interviews</li><li>Firms, roles &amp; billing</li><li>Bigger legal library</li><li>PDF &amp; Word export</li></ul>
+</div>
+</div>
+<aside>30-second walkthrough. Problem: criminal case files are long and mixed (typed, scanned, handwritten); lawyers cross-check by hand, and general chatbots give no page-level sources. Solution: a persistent case workspace where every claim links to its page and passage, and the lawyer decides which files each run may read. Architecture: the browser talks only to a thin Express API; Express creates a run in Supabase and hands n8n just a run_id; n8n (9 workflows, 5 shared sub-workflows) calls OpenAI and OCR, validates citations, and writes results back; the screen follows status live through Supabase Realtime. Trust: citation validator plus database trigger, row-level security on every table, a canary test for file isolation, two-tier retry and a 5-minute watchdog. Built 2 to 7 December 2026; next steps after the defense are more lawyer interviews, firm accounts, a larger legal library and exports. Sources: PRD v1.1, Architecture v1.1, Workflows Spec v1.0, System Test Report 6 Dec 2026.</aside>
+</section>

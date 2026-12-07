@@ -1,0 +1,749 @@
+{
+  "name": "SW-01 Run Bootstrap",
+  "description": "Starts a run (queued/failed -> running) via start_run, records the parent execution id, and returns the run plus the frozen documents, chunks, notes and legal sources the caller asks for. Returns { started: false } if the run can't start.",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "run_id"
+            },
+            {
+              "name": "execution_id"
+            },
+            {
+              "name": "model_id"
+            },
+            {
+              "name": "prompt_version"
+            },
+            {
+              "name": "schema_version"
+            },
+            {
+              "name": "load_chunks",
+              "type": "boolean"
+            },
+            {
+              "name": "load_notes",
+              "type": "boolean"
+            },
+            {
+              "name": "load_legal",
+              "type": "boolean"
+            }
+          ]
+        }
+      },
+      "id": "c3f992c0-53fc-4d4a-8714-c9600030a4fa",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.start_run($1::uuid, $2::text, $3::text, $4::text, $5::text);",
+        "options": {
+          "queryReplacement": "={{ [$json.run_id, $json.execution_id, $json.model_id, $json.prompt_version, $json.schema_version] }}"
+        }
+      },
+      "id": "2c9ded87-e188-4f22-a39f-4bcdbd931f47",
+      "name": "Postgres: start_run",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        304
+      ],
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": "",
+              "id": "02024531-6e20-4464-9a3c-16bc8a217fec"
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "1d7109ac-b4ee-4b28-9b34-d0d0384304d3",
+      "name": "IF: Started OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.get_run_documents($1::uuid);",
+        "options": {
+          "queryReplacement": "={{ [$('When Executed by Another Workflow').first().json.run_id] }}"
+        }
+      },
+      "id": "af0a9b11-a428-4b07-87cc-e4fb7f867832",
+      "name": "Postgres: get_run_documents",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        656,
+        224
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "documents",
+        "options": {}
+      },
+      "id": "ed77cf34-0ab0-439c-bd31-a22e34e862a6",
+      "name": "Aggregate: documents",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        880,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($('When Executed by Another Workflow').first().json.load_chunks).toLowerCase() === 'true' }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8291f6d4-e81d-4b0c-bd37-e84ca219982c",
+      "name": "IF: load_chunks?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1104,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.get_run_chunks($1::uuid, 2000, 0);",
+        "options": {
+          "queryReplacement": "={{ [$('When Executed by Another Workflow').first().json.run_id] }}"
+        }
+      },
+      "id": "c9e24bf3-188a-41d5-a862-efcf575dbddf",
+      "name": "Postgres: get_run_chunks",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1328,
+        128
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "chunks",
+        "options": {}
+      },
+      "id": "51f722c2-fb28-4484-b262-57e990e015d2",
+      "name": "Aggregate: chunks",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($('When Executed by Another Workflow').first().json.load_notes).toLowerCase() === 'true' }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "b0dbeeda-0218-4231-965b-885a7f1489c7",
+      "name": "IF: load_notes?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "empty-chunks",
+              "name": "chunks",
+              "value": "={{ [] }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5c86257b-ba36-4c3e-b220-96499d07131a",
+      "name": "Edit Fields: chunks = []",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1424,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "skip-started",
+              "name": "started",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f8ce5ccb-974c-41e3-9b07-5ea9e96b1f80",
+      "name": "Edit Fields: Return Skipped",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.get_run_notes($1::uuid);",
+        "options": {
+          "queryReplacement": "={{ [$('When Executed by Another Workflow').first().json.run_id] }}"
+        }
+      },
+      "id": "3644c524-3b41-4b33-b487-069b29b0ced3",
+      "name": "Postgres: get_run_notes",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1984,
+        128
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "notes",
+        "options": {}
+      },
+      "id": "697f9942-c1f9-4af9-a694-5aea0a3a1e05",
+      "name": "Aggregate: notes",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2208,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($('When Executed by Another Workflow').first().json.load_legal).toLowerCase() === 'true' }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "f3ab5c14-1620-429a-a0b0-416519e22b95",
+      "name": "IF: load_legal?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2416,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "empty-notes",
+              "name": "notes",
+              "value": "={{ [] }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bcbc3b3c-ce4d-4e03-8265-0719dbc851cf",
+      "name": "Edit Fields: notes = []",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2096,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.get_run_legal_sources($1::uuid);",
+        "options": {
+          "queryReplacement": "={{ [$('When Executed by Another Workflow').first().json.run_id] }}"
+        }
+      },
+      "id": "244862c1-654d-47ad-8f4b-2436d5788619",
+      "name": "Postgres: get_run_legal_sources",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2640,
+        128
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "legal_sources",
+        "options": {}
+      },
+      "id": "44b21f16-f925-4054-955e-814bb64ca149",
+      "name": "Aggregate: legal_sources",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2864,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-started",
+              "name": "started",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "out-run",
+              "name": "run",
+              "value": "={{ $('Postgres: start_run').first().json }}",
+              "type": "object"
+            },
+            {
+              "id": "out-docs",
+              "name": "documents",
+              "value": "={{ ($('Aggregate: documents').first().json.documents ?? []).filter(d => d.document_id) }}",
+              "type": "array"
+            },
+            {
+              "id": "out-chunks",
+              "name": "chunks",
+              "value": "={{ (String($('When Executed by Another Workflow').first().json.load_chunks).toLowerCase() === 'true' ? ($('Aggregate: chunks').first().json.chunks ?? []) : []).filter(c => c.chunk_id) }}",
+              "type": "array"
+            },
+            {
+              "id": "out-notes",
+              "name": "notes",
+              "value": "={{ (String($('When Executed by Another Workflow').first().json.load_notes).toLowerCase() === 'true' ? ($('Aggregate: notes').first().json.notes ?? []) : []).filter(n => n.note_id) }}",
+              "type": "array"
+            },
+            {
+              "id": "out-legal",
+              "name": "legal_sources",
+              "value": "={{ (String($('When Executed by Another Workflow').first().json.load_legal).toLowerCase() === 'true' ? ($('Aggregate: legal_sources').first().json.legal_sources ?? []) : []).filter(l => l.legal_source_id) }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9726af94-7eab-4dc2-a7de-6c327dfb8c32",
+      "name": "Edit Fields: Assemble Output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3088,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "empty-legal",
+              "name": "legal_sources",
+              "value": "={{ [] }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "38c76b12-944b-4404-94c7-234bc7910360",
+      "name": "Edit Fields: legal_sources = []",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2752,
+        320
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Postgres: start_run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: start_run": {
+      "main": [
+        [
+          {
+            "node": "IF: Started OK?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields: Return Skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: Started OK?": {
+      "main": [
+        [
+          {
+            "node": "Postgres: get_run_documents",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields: Return Skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: get_run_documents": {
+      "main": [
+        [
+          {
+            "node": "Aggregate: documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate: documents": {
+      "main": [
+        [
+          {
+            "node": "IF: load_chunks?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: load_chunks?": {
+      "main": [
+        [
+          {
+            "node": "Postgres: get_run_chunks",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields: chunks = []",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: get_run_chunks": {
+      "main": [
+        [
+          {
+            "node": "Aggregate: chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate: chunks": {
+      "main": [
+        [
+          {
+            "node": "IF: load_notes?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: load_notes?": {
+      "main": [
+        [
+          {
+            "node": "Postgres: get_run_notes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields: notes = []",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields: chunks = []": {
+      "main": [
+        [
+          {
+            "node": "IF: load_notes?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: get_run_notes": {
+      "main": [
+        [
+          {
+            "node": "Aggregate: notes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate: notes": {
+      "main": [
+        [
+          {
+            "node": "IF: load_legal?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: load_legal?": {
+      "main": [
+        [
+          {
+            "node": "Postgres: get_run_legal_sources",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields: legal_sources = []",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields: notes = []": {
+      "main": [
+        [
+          {
+            "node": "IF: load_legal?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: get_run_legal_sources": {
+      "main": [
+        [
+          {
+            "node": "Aggregate: legal_sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate: legal_sources": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields: Assemble Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields: legal_sources = []": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields: Assemble Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "binaryMode": "separate"
+  },
+  "versionId": "e99b7a95-6b1f-412c-b26c-d16334a5fc95",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
+  "id": "bE2DgTL1kEXEM7bu",
+  "tags": []
+}

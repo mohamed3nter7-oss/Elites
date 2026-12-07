@@ -1,0 +1,879 @@
+{
+  "name": "WF-02B Timeline",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "wf-02b-timeline",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "id": "wf02b-webhook-01",
+      "name": "1. Webhook (/wf-02b-timeline)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1600,
+        240
+      ],
+      "webhookId": "8f539a9e-fbd9-4c5f-9ef1-8b12aaec4e5a",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "RYsIqneTbFfX4yyM",
+          "name": "Mashoora Webhook Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-run-uuid",
+              "leftValue": "={{ String($json.body?.run_id ?? '').trim() }}",
+              "rightValue": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "wf02b-if-uuid-01b",
+      "name": "1b. IF: Valid run_id?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1360,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bE2DgTL1kEXEM7bu",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/bE2DgTL1kEXEM7bu",
+          "cachedResultName": "SW-01 Run Bootstrap"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ String($('1. Webhook (/wf-02b-timeline)').first().json.body.run_id).trim() }}",
+            "execution_id": "={{ $execution.id }}",
+            "model_id": "gpt-4o-mini",
+            "prompt_version": "wf02b-v1",
+            "schema_version": "1.0",
+            "load_chunks": true,
+            "load_notes": false,
+            "load_legal": false
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "model_id",
+              "displayName": "model_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "prompt_version",
+              "displayName": "prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "schema_version",
+              "displayName": "schema_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "load_chunks",
+              "displayName": "load_chunks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            },
+            {
+              "id": "load_notes",
+              "displayName": "load_notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            },
+            {
+              "id": "load_legal",
+              "displayName": "load_legal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "wf02b-sw01-02",
+      "name": "2. Execute Sub-workflow: SW-01 Run Bootstrap",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -1120,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-started",
+              "leftValue": "={{ $json.started === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "wf02b-if-started-03",
+      "name": "3. IF: started?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -880,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const chunks = $('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.chunks || [];\nif (!Array.isArray(chunks) || chunks.length === 0) {\n  throw new Error('WF-02B: Selected documents have 0 extracted text chunks.');\n}\n\nconst MAX_PAGES_PER_BATCH = 20;\nconst MAX_CHARS_PER_BATCH = 45000;\n\nconst batches = [];\nlet current = [];\nlet pageSet = new Set();\nlet charCount = 0;\n\nfor (const c of chunks) {\n  const content = String(c.content ?? '').trim();\n  if (!content) continue;\n  const pageKey = `${c.document_id}:${c.page_number}`;\n  const entryText = `[DOCUMENT_ID: ${c.document_id} | CHUNK_ID: ${c.chunk_id} | FILE: ${c.file_name} | PAGE: ${c.page_number}]\\n${content}`;\n\n  const pageLimitHit = pageSet.size >= MAX_PAGES_PER_BATCH && !pageSet.has(pageKey);\n  const charLimitHit = current.length > 0 && (charCount + entryText.length) > MAX_CHARS_PER_BATCH;\n\n  if (pageLimitHit || charLimitHit) {\n    batches.push(current);\n    current = [];\n    pageSet = new Set();\n    charCount = 0;\n  }\n\n  pageSet.add(pageKey);\n  current.push(entryText);\n  charCount += entryText.length;\n}\n\nif (current.length > 0) {\n  batches.push(current);\n}\nif (batches.length === 0) {\n  throw new Error('WF-02B: All chunks in the selected documents were empty.');\n}\n\nreturn batches.map((b, idx) => ({\n  json: {\n    batch_index: idx + 1,\n    total_batches: batches.length,\n    prompt_text: b.join('\\n\\n---\\n\\n')\n  }\n}));"
+      },
+      "id": "wf02b-batch-04",
+      "name": "4. Code: Group Chunks into ~20-Page Batches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "wf02b-loop-05",
+      "name": "5. Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -400,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "MpHCX1pI4Kw0cc0f",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MpHCX1pI4Kw0cc0f",
+          "cachedResultName": "SW-02 Model Call"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "system_prompt": "أنت مساعد قانوني مصري متخصص في القضايا الجنائية. استخرج جميع الوقائع والإجراءات الجنائية مع تواريخها من المقاطع المرفقة فقط باللغة العربية بصيغة JSON مطابقة للمخطط المطلوب. الأنواع المسموحة في الحقل event_type هي فقط: incident, arrest, search, police_report, prosecution_interrogation, detention_order, detention_renewal, referral, hearing, forensic_report, other. القيم المسموحة في الحقل date_precision هي فقط: exact, month, year, approximate, unknown. اكتب التاريخ كما ورد في النص في date_text، واكتب التاريخ الميلادي بصيغة YYYY-MM-DD في date_start عند معرفته أو null عند عدم معرفته. إذا اختلف مستندان في تاريخ أو رواية نفس الواقعة فلا تدمجهما أبدا بل أخرجهما كحدثين منفصلين يحملان نفس قيمة conflict_key. اربط كل تجديد حبس detention_renewal بأمر الحبس الأصلي detention_order عبر parent_temp_id، وسجل مدة الحبس بالأيام في detention_days عند ذكرها. لكل حدث أرفق في citations معرف المستند document_id ومعرف المقطع chunk_id واقتباسا حرفيا مطابقا للنص الأصلي excerpt لا يقل عن 6 أحرف دون علامات تنصيص إضافية أو اختصار.",
+            "user_prompt": "={{ $json.prompt_text }}",
+            "model_id": "gpt-4o-mini",
+            "schema_name": "timeline_map",
+            "temperature": 0.1
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "system_prompt",
+              "displayName": "system_prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "user_prompt",
+              "displayName": "user_prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "model_id",
+              "displayName": "model_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "schema_name",
+              "displayName": "schema_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "temperature",
+              "displayName": "temperature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "wf02b-sw02-map-06",
+      "name": "6. Execute Sub-workflow: SW-02 (timeline_map)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -144,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.set_run_progress($1::uuid, $2::int);",
+        "options": {
+          "queryReplacement": "={{ [$('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run.id, Math.min(75, Math.round(($('5. Loop Over Items').item.json.batch_index / $('5. Loop Over Items').item.json.total_batches) * 75))] }}"
+        }
+      },
+      "id": "wf02b-progress-07",
+      "name": "7. Postgres: set_run_progress",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        128,
+        336
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c-bidx",
+              "name": "batch_index",
+              "value": "={{ $('5. Loop Over Items').item.json.batch_index }}",
+              "type": "number"
+            },
+            {
+              "id": "c-parsed",
+              "name": "parsed",
+              "value": "={{ $('6. Execute Sub-workflow: SW-02 (timeline_map)').item.json.parsed }}",
+              "type": "object"
+            },
+            {
+              "id": "c-tin",
+              "name": "tokens_in",
+              "value": "={{ Number($('6. Execute Sub-workflow: SW-02 (timeline_map)').item.json.tokens_in ?? 0) }}",
+              "type": "number"
+            },
+            {
+              "id": "c-tout",
+              "name": "tokens_out",
+              "value": "={{ Number($('6. Execute Sub-workflow: SW-02 (timeline_map)').item.json.tokens_out ?? 0) }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf02b-carry-07b",
+      "name": "7b. Edit Fields: Carry Map Output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        384,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const mapRuns = $input.all().map(i => i.json).filter(r => r && r.parsed);\nif (mapRuns.length === 0) {\n  throw new Error('WF-02B: Map stage produced 0 batch outputs.');\n}\n\nconst partials = mapRuns.map(r => r.parsed);\nconst map_tokens_in = mapRuns.reduce((sum, r) => sum + (Number(r.tokens_in) || 0), 0);\nconst map_tokens_out = mapRuns.reduce((sum, r) => sum + (Number(r.tokens_out) || 0), 0);\n\nreturn [{\n  json: {\n    batch_count: mapRuns.length,\n    partials,\n    map_tokens_in,\n    map_tokens_out\n  }\n}];"
+      },
+      "id": "wf02b-agg-map-08",
+      "name": "8. Code: Aggregate Map Outputs & Tokens",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -144,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "MpHCX1pI4Kw0cc0f",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MpHCX1pI4Kw0cc0f",
+          "cachedResultName": "SW-02 Model Call"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "system_prompt": "أنت مساعد قانوني مصري متخصص في القضايا الجنائية. ادمج قوائم الأحداث الجزئية المرفقة في جدول زمني موحد للقضية الجنائية باللغة العربية بصيغة JSON مطابقة للمخطط المطلوب. أزل التكرار الحرفي لنفس الحدث الوارد من نفس المصدر فقط، ولكن إذا تعارض مستندان في تاريخ أو تفاصيل نفس الواقعة فيجب إبقاؤهما كحدثين منفصلين يحملان نفس قيمة conflict_key ولا تدمج التواريخ المتعارضة أبدا. حافظ على معرفات temp_id وروابط parent_temp_id لتسلسل أوامر الحبس الاحتياطي وتجديداته، وحافظ حرفيا على document_id و chunk_id والنص المقتبس excerpt كما وردت دون تعديل.",
+            "user_prompt": "={{ JSON.stringify($json.partials) }}",
+            "model_id": "gpt-4o-mini",
+            "schema_name": "timeline_merge",
+            "temperature": 0.1
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "system_prompt",
+              "displayName": "system_prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "user_prompt",
+              "displayName": "user_prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "model_id",
+              "displayName": "model_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "schema_name",
+              "displayName": "schema_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "temperature",
+              "displayName": "temperature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "wf02b-sw02-merge-09",
+      "name": "9. Execute Sub-workflow: SW-02 (timeline_merge)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        128,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.set_run_progress($1::uuid, 85);",
+        "options": {
+          "queryReplacement": "={{ [$('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run.id] }}"
+        }
+      },
+      "id": "wf02b-progress-09b",
+      "name": "9b. Postgres: set_run_progress (85%)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        368,
+        48
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst run = $('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run;\nconst mergeOut = $('9. Execute Sub-workflow: SW-02 (timeline_merge)').first().json;\nconst parsed = mergeOut.parsed || {};\nconst mapAgg = $('8. Code: Aggregate Map Outputs & Tokens').first().json;\n\nconst ALLOWED_TYPES = new Set([\n  'incident', 'arrest', 'search', 'police_report', 'prosecution_interrogation',\n  'detention_order', 'detention_renewal', 'referral', 'hearing', 'forensic_report', 'other'\n]);\nconst ALLOWED_PRECISIONS = new Set(['exact', 'month', 'year', 'approximate', 'unknown']);\n\nconst MONTHS = {\n  'يناير': 1, 'كانون الثاني': 1,\n  'فبراير': 2, 'شباط': 2,\n  'مارس': 3, 'آذار': 3, 'اذار': 3,\n  'أبريل': 4, 'ابريل': 4, 'إبريل': 4, 'نيسان': 4,\n  'مايو': 5, 'أيار': 5, 'ايار': 5,\n  'يونيو': 6, 'يونيه': 6, 'حزيران': 6,\n  'يوليو': 7, 'يوليه': 7, 'تموز': 7,\n  'أغسطس': 8, 'اغسطس': 8, 'آب': 8, 'اب': 8,\n  'سبتمبر': 9, 'أيلول': 9, 'ايلول': 9,\n  'أكتوبر': 10, 'اكتوبر': 10, 'تشرين الأول': 10, 'تشرين الاول': 10,\n  'نوفمبر': 11, 'تشرين الثاني': 11,\n  'ديسمبر': 12, 'كانون الأول': 12, 'كانون الاول': 12\n};\n\nconst toAsciiDigits = (s) =>\n  String(s ?? '')\n    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))\n    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))\n    .replace(/\\s+/g, ' ')\n    .trim();\n\nfunction makeValidIso(year, month, day) {\n  const y = Number(year), m = Number(month), d = Number(day);\n  if (!Number.isInteger(y) || y < 1900 || y > 2100) return null;\n  if (!Number.isInteger(m) || m < 1 || m > 12) return null;\n  if (!Number.isInteger(d) || d < 1 || d > 31) return null;\n  const dt = new Date(Date.UTC(y, m - 1, d));\n  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) {\n    return null;\n  }\n  return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;\n}\n\nfunction parseFlexibleDate(isoCandidate, rawText) {\n  // Returns { date: 'YYYY-MM-DD' | null, inferredPrecision: 'exact' | 'month' | 'year' | null }\n  const tryIso = toAsciiDigits(isoCandidate);\n  if (tryIso) {\n    let m = tryIso.match(/^(\\d{4})[\\/\\-](\\d{1,2})[\\/\\-](\\d{1,2})$/);\n    if (m) {\n      if (Number(m[3]) === 0 && Number(m[2]) >= 1 && Number(m[2]) <= 12) {\n        const d = makeValidIso(m[1], m[2], 1);\n        if (d) return { date: d, inferredPrecision: 'month' };\n      }\n      const d = makeValidIso(m[1], m[2], m[3]);\n      if (d) return { date: d, inferredPrecision: null };\n    }\n    m = tryIso.match(/^(\\d{4})[\\/\\-](\\d{1,2})$/);\n    if (m) {\n      const d = makeValidIso(m[1], m[2], 1);\n      if (d) return { date: d, inferredPrecision: 'month' };\n    }\n  }\n\n  const txt = toAsciiDigits(rawText);\n  if (!txt) return { date: null, inferredPrecision: null };\n\n  // 1) YYYY/MM/DD or YYYY-MM-DD inside text\n  let m = txt.match(/(?:^|\\D)(\\d{4})\\s*[\\/\\-]\\s*(\\d{1,2})\\s*[\\/\\-]\\s*(\\d{1,2})(?:\\D|$)/);\n  if (m) {\n    const d = makeValidIso(m[1], m[2], m[3]);\n    if (d) return { date: d, inferredPrecision: 'exact' };\n  }\n\n  // 2) DD/MM/YYYY or DD-MM-YYYY (Egyptian standard)\n  m = txt.match(/(?:^|\\D)(\\d{1,2})\\s*[\\/\\-]\\s*(\\d{1,2})\\s*[\\/\\-]\\s*(\\d{4})(?:\\D|$)/);\n  if (m) {\n    const d = makeValidIso(m[3], m[2], m[1]);\n    if (d) return { date: d, inferredPrecision: 'exact' };\n  }\n\n  // 3) Day + Arabic month name + Year (supports 1- or 2-word month names)\n  for (const [mName, mNum] of Object.entries(MONTHS)) {\n    const reExact = new RegExp(`(?:^|\\\\D)(\\\\d{1,2})\\\\s+${mName}\\\\s*(?:سنة|لعام|عام)?\\\\s*(\\\\d{4})(?:\\\\D|$)`);\n    const hit = txt.match(reExact);\n    if (hit) {\n      const d = makeValidIso(hit[2], mNum, hit[1]);\n      if (d) return { date: d, inferredPrecision: 'exact' };\n    }\n  }\n\n  // 4) Arabic month name + Year (month precision -> 1st of month)\n  for (const [mName, mNum] of Object.entries(MONTHS)) {\n    const reMonth = new RegExp(`${mName}\\\\s*(?:سنة|لعام|عام)?\\\\s*(\\\\d{4})(?:\\\\D|$)`);\n    const hit = txt.match(reMonth);\n    if (hit) {\n      const d = makeValidIso(hit[1], mNum, 1);\n      if (d) return { date: d, inferredPrecision: 'month' };\n    }\n  }\n\n  // 5) Standalone 4-digit year when text indicates year-only\n  m = txt.match(/^(?:عام|سنة|خلال عام|في عام|في سنة)?\\s*(\\d{4})$/);\n  if (m) {\n    const d = makeValidIso(m[1], 1, 1);\n    if (d) return { date: d, inferredPrecision: 'year' };\n  }\n\n  return { date: null, inferredPrecision: null };\n}\n\nconst rawEvents = (Array.isArray(parsed.events) ? parsed.events : []).filter(e => e && typeof e === 'object');\n\n// Assign unique UUID per event; first occurrence of a temp_id wins for parent lookup\nconst tempToUuid = new Map();\nconst conflictKeyCounts = new Map();\n\nconst staged = rawEvents.map((e) => {\n  const id = crypto.randomUUID();\n  const tempKey = String(e.temp_id ?? '').trim();\n  if (tempKey && !tempToUuid.has(tempKey)) {\n    tempToUuid.set(tempKey, id);\n  }\n  const cKey = String(e.conflict_key ?? '').trim();\n  if (cKey) {\n    conflictKeyCounts.set(cKey, (conflictKeyCounts.get(cKey) || 0) + 1);\n  }\n  return { raw: e, id, cKey };\n});\n\nconst conflictKeyToUuid = new Map();\nfor (const [k, cnt] of conflictKeyCounts.entries()) {\n  if (cnt >= 2) conflictKeyToUuid.set(k, crypto.randomUUID());\n}\n\nconst rowsById = new Map();\nconst citationItems = [];\n\nfor (const { raw: e, id, cKey } of staged) {\n  const parentTemp = String(e.parent_temp_id ?? '').trim();\n  const candidateParent = parentTemp ? (tempToUuid.get(parentTemp) ?? null) : null;\n  const parent_event_id = (candidateParent && candidateParent !== id) ? candidateParent : null;\n\n  const rawDateText = String(e.date_text ?? '').trim() || null;\n  const startParsed = parseFlexibleDate(e.date_start, rawDateText);\n  const endParsed = parseFlexibleDate(e.date_end, null);\n\n  const date_start = startParsed.date;\n  const date_end = (endParsed.date && date_start && endParsed.date >= date_start) ? endParsed.date : null;\n\n  const rawPrec = String(e.date_precision ?? '').trim().toLowerCase();\n  let date_precision = 'unknown';\n  if (date_start) {\n    if (startParsed.inferredPrecision && (!ALLOWED_PRECISIONS.has(rawPrec) || rawPrec === 'unknown' || rawPrec === 'exact')) {\n      date_precision = startParsed.inferredPrecision;\n    } else if (ALLOWED_PRECISIONS.has(rawPrec) && rawPrec !== 'unknown') {\n      date_precision = rawPrec;\n    } else {\n      date_precision = 'exact';\n    }\n  }\n\n  const hasUnparsedDateText = Boolean(!date_start && rawDateText);\n  const review_flags = hasUnparsedDateText ? ['ambiguous_date'] : [];\n\n  const rawType = String(e.event_type ?? '').trim().toLowerCase();\n  const event_type = ALLOWED_TYPES.has(rawType) ? rawType : 'other';\n  const title = String(e.title ?? '').trim() || 'حدث غير معنون';\n  const description = String(e.description ?? '').trim() || null;\n  const daysNum = Number(e.detention_days);\n  const detention_days = (Number.isInteger(daysNum) && daysNum > 0) ? daysNum : null;\n\n  const row = {\n    id,\n    case_id: run.case_id,\n    owner_id: run.owner_id,\n    run_id: run.id,\n    parent_event_id,\n    event_type,\n    title,\n    description,\n    date_start,\n    date_end,\n    date_precision,\n    date_text: rawDateText,\n    detention_days,\n    conflict_group: (cKey && conflictKeyToUuid.has(cKey)) ? conflictKeyToUuid.get(cKey) : null,\n    review_status: review_flags.length > 0 ? 'needs_review' : 'ai_extracted',\n    review_flags\n  };\n\n  rowsById.set(id, row);\n  citationItems.push({\n    target_id: id,\n    citations: Array.isArray(e.citations) ? e.citations : []\n  });\n}\n\n// Break any accidental LLM parent_event_id cycles & compute tree depth for strict topological insert order\nconst depthCache = new Map();\nfunction computeDepth(id, visiting = new Set()) {\n  if (depthCache.has(id)) return depthCache.get(id);\n  const row = rowsById.get(id);\n  if (!row || !row.parent_event_id || !rowsById.has(row.parent_event_id)) {\n    if (row) row.parent_event_id = null;\n    depthCache.set(id, 0);\n    return 0;\n  }\n  if (visiting.has(id)) {\n    // Cycle detected: detach back-edge safely\n    row.parent_event_id = null;\n    depthCache.set(id, 0);\n    return 0;\n  }\n  visiting.add(id);\n  const parentDepth = computeDepth(row.parent_event_id, visiting);\n  visiting.delete(id);\n  if (!row.parent_event_id) {\n    depthCache.set(id, 0);\n    return 0;\n  }\n  const d = 1 + parentDepth;\n  depthCache.set(id, d);\n  return d;\n}\n\nfor (const id of rowsById.keys()) {\n  computeDepth(id);\n}\n\nconst rows = [...rowsById.values()].sort((a, b) => {\n  const da = depthCache.get(a.id) || 0;\n  const db = depthCache.get(b.id) || 0;\n  if (da !== db) return da - db; // parents strictly before children across arbitrary chain depth!\n  if (a.date_start && b.date_start) return a.date_start.localeCompare(b.date_start);\n  if (a.date_start) return -1;\n  if (b.date_start) return 1;\n  return 0;\n});\n\nconst total_tokens_in = (Number(mapAgg.map_tokens_in) || 0) + (Number(mergeOut.tokens_in) || 0);\nconst total_tokens_out = (Number(mapAgg.map_tokens_out) || 0) + (Number(mergeOut.tokens_out) || 0);\nconst cost_usd = Number(((total_tokens_in * 0.00000015) + (total_tokens_out * 0.00000060)).toFixed(4));\n\nreturn [{\n  json: {\n    rows,\n    citationItems,\n    total_tokens_in,\n    total_tokens_out,\n    cost_usd,\n    result_payload: {\n      event_count: rows.length,\n      conflict_group_count: conflictKeyToUuid.size,\n      events: parsed.events || []\n    }\n  }\n}];"
+      },
+      "id": "wf02b-normalize-10",
+      "name": "10. Code: Normalize Dates, UUIDs, Parents & Conflicts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-rows-len",
+              "leftValue": "={{ $json.rows.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "wf02b-if-rows-11",
+      "name": "11. IF: rows.length > 0?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH src AS (\n  SELECT\n    ord,\n    (elem ->> 'id')::uuid AS id,\n    (elem ->> 'case_id')::uuid AS case_id,\n    (elem ->> 'owner_id')::uuid AS owner_id,\n    (elem ->> 'run_id')::uuid AS run_id,\n    NULLIF(elem ->> 'parent_event_id', '')::uuid AS parent_event_id,\n    (elem ->> 'event_type')::public.event_type AS event_type,\n    (elem ->> 'title') AS title,\n    NULLIF(elem ->> 'description', '') AS description,\n    NULLIF(elem ->> 'date_start', '')::date AS date_start,\n    NULLIF(elem ->> 'date_end', '')::date AS date_end,\n    (elem ->> 'date_precision')::public.date_precision AS date_precision,\n    NULLIF(elem ->> 'date_text', '') AS date_text,\n    (elem ->> 'detention_days')::int AS detention_days,\n    NULLIF(elem ->> 'conflict_group', '')::uuid AS conflict_group,\n    (elem ->> 'review_status')::public.review_status AS review_status,\n    COALESCE(\n      ARRAY(\n        SELECT (f)::public.review_flag\n        FROM jsonb_array_elements_text(COALESCE(elem -> 'review_flags', '[]'::jsonb)) AS f\n      ),\n      '{}'::public.review_flag[]\n    ) AS review_flags\n  FROM jsonb_array_elements($1::jsonb) WITH ORDINALITY AS t(elem, ord)\n  ORDER BY ord\n),\nins AS (\n  INSERT INTO public.case_events (\n    id,\n    case_id,\n    owner_id,\n    run_id,\n    parent_event_id,\n    event_type,\n    title,\n    description,\n    date_start,\n    date_end,\n    date_precision,\n    date_text,\n    detention_days,\n    conflict_group,\n    review_status,\n    review_flags\n  )\n  SELECT\n    id, case_id, owner_id, run_id, parent_event_id,\n    event_type, title, description, date_start, date_end,\n    date_precision, date_text, detention_days, conflict_group,\n    review_status, review_flags\n  FROM src\n  ORDER BY ord\n  RETURNING id\n)\nSELECT count(*)::int AS inserted_events_count FROM ins;",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($('10. Code: Normalize Dates, UUIDs, Parents & Conflicts').first().json.rows)] }}"
+        }
+      },
+      "id": "wf02b-ins-events-12",
+      "name": "12. Postgres: Bulk Insert case_events",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1136,
+        -64
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "dehEFTONbI3GGGcW",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/dehEFTONbI3GGGcW",
+          "cachedResultName": "SW-03 Citations Validator"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ $('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run.id }}",
+            "case_id": "={{ $('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run.case_id }}",
+            "owner_id": "={{ $('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run.owner_id }}",
+            "target_type": "event",
+            "items": "={{ $('10. Code: Normalize Dates, UUIDs, Parents & Conflicts').first().json.citationItems }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "case_id",
+              "displayName": "case_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "owner_id",
+              "displayName": "owner_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "target_type",
+              "displayName": "target_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "items",
+              "displayName": "items",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array"
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "wf02b-sw03-14",
+      "name": "14. Execute Sub-workflow: SW-03 Citations Validator",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1408,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.complete_run($1::uuid, $2::jsonb, $3::int, $4::int, $5::numeric);",
+        "options": {
+          "queryReplacement": "={{ [$('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run.id, JSON.stringify($('10. Code: Normalize Dates, UUIDs, Parents & Conflicts').first().json.result_payload), $('10. Code: Normalize Dates, UUIDs, Parents & Conflicts').first().json.total_tokens_in, $('10. Code: Normalize Dates, UUIDs, Parents & Conflicts').first().json.total_tokens_out, $('10. Code: Normalize Dates, UUIDs, Parents & Conflicts').first().json.cost_usd] }}"
+        }
+      },
+      "id": "wf02b-complete-15",
+      "name": "15. Postgres: complete_run",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1680,
+        48
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "1. Webhook (/wf-02b-timeline)": {
+      "main": [
+        [
+          {
+            "node": "1b. IF: Valid run_id?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1b. IF: Valid run_id?": {
+      "main": [
+        [
+          {
+            "node": "2. Execute Sub-workflow: SW-01 Run Bootstrap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Execute Sub-workflow: SW-01 Run Bootstrap": {
+      "main": [
+        [
+          {
+            "node": "3. IF: started?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. IF: started?": {
+      "main": [
+        [
+          {
+            "node": "4. Code: Group Chunks into ~20-Page Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Code: Group Chunks into ~20-Page Batches": {
+      "main": [
+        [
+          {
+            "node": "5. Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "8. Code: Aggregate Map Outputs & Tokens",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "6. Execute Sub-workflow: SW-02 (timeline_map)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6. Execute Sub-workflow: SW-02 (timeline_map)": {
+      "main": [
+        [
+          {
+            "node": "7. Postgres: set_run_progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7. Postgres: set_run_progress": {
+      "main": [
+        [
+          {
+            "node": "7b. Edit Fields: Carry Map Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7b. Edit Fields: Carry Map Output": {
+      "main": [
+        [
+          {
+            "node": "5. Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8. Code: Aggregate Map Outputs & Tokens": {
+      "main": [
+        [
+          {
+            "node": "9. Execute Sub-workflow: SW-02 (timeline_merge)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9. Execute Sub-workflow: SW-02 (timeline_merge)": {
+      "main": [
+        [
+          {
+            "node": "9b. Postgres: set_run_progress (85%)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9b. Postgres: set_run_progress (85%)": {
+      "main": [
+        [
+          {
+            "node": "10. Code: Normalize Dates, UUIDs, Parents & Conflicts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10. Code: Normalize Dates, UUIDs, Parents & Conflicts": {
+      "main": [
+        [
+          {
+            "node": "11. IF: rows.length > 0?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11. IF: rows.length > 0?": {
+      "main": [
+        [
+          {
+            "node": "12. Postgres: Bulk Insert case_events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "15. Postgres: complete_run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12. Postgres: Bulk Insert case_events": {
+      "main": [
+        [
+          {
+            "node": "14. Execute Sub-workflow: SW-03 Citations Validator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "14. Execute Sub-workflow: SW-03 Citations Validator": {
+      "main": [
+        [
+          {
+            "node": "15. Postgres: complete_run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "errorWorkflow": "zMGX0C5PJ8unhT6J",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "versionId": "2d32eb72-eb1b-4f48-8444-329fd3796159",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
+  "id": "WSt02lnoBsdKLVlK",
+  "tags": []
+}

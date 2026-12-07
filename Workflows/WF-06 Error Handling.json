@@ -1,0 +1,737 @@
+{
+  "name": "WF-06 Error Handling",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1296,
+        -144
+      ],
+      "id": "f37170b6-bed2-4fa0-900e-947104f521ed",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.find_execution_target($1::text);",
+        "options": {
+          "queryReplacement": "={{ [$json.execution.id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        -1072,
+        -144
+      ],
+      "id": "651f2ba8-86f5-45d8-9552-4eb58dde3446",
+      "name": "Postgres: find_execution_target",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "2313f010-0bca-4c3b-8501-7bf02b8c297f",
+              "leftValue": "={{ $json.target_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -864,
+        -144
+      ],
+      "id": "466bac00-d97f-4a26-b0bb-75a6fb6bbdf7",
+      "name": "If: target_id exists"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "914284f3-f929-4d43-b200-d1dc22240027",
+              "name": "target_type",
+              "value": "={{ $json.target_type }}",
+              "type": "string"
+            },
+            {
+              "id": "b25a1e43-9029-477c-a6a1-9f735640da29",
+              "name": "target_id",
+              "value": "={{ $json.target_id }}",
+              "type": "string"
+            },
+            {
+              "id": "39e2596a-1b90-43be-b166-db93873cf412",
+              "name": "task_type",
+              "value": "={{ $json.task_type }}",
+              "type": "string"
+            },
+            {
+              "id": "dcdc0c96-7ff3-46b4-97aa-d1b9513fd02e",
+              "name": "error_code",
+              "value": "={{ $('Error Trigger').first().json.execution?.error?.name ?? 'workflow_error' }}",
+              "type": "string"
+            },
+            {
+              "id": "79f50405-657e-4e60-9652-e755a4a0bf82",
+              "name": "error_kind",
+              "value": "={{ /429|rate limit|timeout|ETIMEDOUT|ECONNRESET|EAI_AGAIN|502|503|504|Service Unavailable/i.test($('Error Trigger').first().json.execution?.error?.message ?? '') ? 'temporary' : 'permanent' }}",
+              "type": "string"
+            },
+            {
+              "id": "b05bfdd2-e15e-44c4-98d9-99a342d1ae58",
+              "name": "safe_message",
+              "value": "={{ (/429|rate limit|timeout|ETIMEDOUT|ECONNRESET|EAI_AGAIN|502|503|504|Service Unavailable/i.test($('Error Trigger').first().json.execution?.error?.message ?? '')) ? 'Temporary service error. Retrying automatically.' : 'Processing failed. Please check the input or click Retry.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -592,
+        -160
+      ],
+      "id": "198667d4-5969-405e-a69a-23f668360ce0",
+      "name": "Edit Fields: Classify Error & Safe Message"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "0f62b6f3-f23f-493b-98da-9adf49df3566",
+              "leftValue": "={{ $json.target_type }}",
+              "rightValue": "run",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -400,
+        -160
+      ],
+      "id": "3e68d808-d660-439a-921c-12aa0e1a5a42",
+      "name": "If: target_type === run"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.fail_run(\n  $1::uuid,\n  $2::text,\n  $3::text,\n  $4::public.error_kind,\n  3\n) AS retry_info;",
+        "options": {
+          "queryReplacement": "={{ [$json.target_id, $json.error_code, $json.safe_message, $json.error_kind] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        -144,
+        -224
+      ],
+      "id": "259f538f-4bfb-40e5-bc6c-7ff564b2732c",
+      "name": "postgres: fail_run",
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "7b531b59-731b-40bc-8feb-60f6ffb035a2",
+              "leftValue": "={{ $json.retry_info.will_retry }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        80,
+        -224
+      ],
+      "id": "d63d6d99-8ae2-4e75-9ede-438b37805899",
+      "name": "If: will_retry === true"
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json.retry_info.retry_after_seconds }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        288,
+        -240
+      ],
+      "id": "7a294ecf-420b-4803-9826-3a6b90d19f33",
+      "name": "Wait",
+      "webhookId": "577df84c-a3fe-40ed-8e58-9ddfdfee9f26"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Edit Fields: Classify Error & Safe Message').first().json.task_type }}",
+                    "rightValue": "summary",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "53d065be-2f6e-4d89-a08c-dbc95d2925d8"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "2edcf14f-7dd8-468a-86d4-6a60e3b7590a",
+                    "leftValue": "={{ $('Edit Fields: Classify Error & Safe Message').first().json.task_type }}",
+                    "rightValue": "timeline",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "a7fad74a-e83e-499a-97af-99b410445cc3",
+                    "leftValue": "={{ $('Edit Fields: Classify Error & Safe Message').first().json.task_type }}",
+                    "rightValue": "retrieval",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "8ccd6535-efc2-4a61-b990-f0314c908a86",
+                    "leftValue": "={{ $('Edit Fields: Classify Error & Safe Message').first().json.task_type }}",
+                    "rightValue": "analysis",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "474ebdf4-d969-4b83-848e-bfb5c9b7e359",
+                    "leftValue": "={{ $('Edit Fields: Classify Error & Safe Message').first().json.task_type }}",
+                    "rightValue": "ask",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        480,
+        -208
+      ],
+      "id": "fa0ba1c9-1e41-4c1c-a88c-72330cc9ddef",
+      "name": "Switch: task_type"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f115ed6d-cbe5-451e-9781-3ba6ad44db1d",
+              "name": "webhook_path",
+              "value": "/wf-02a-summary",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        784,
+        -592
+      ],
+      "id": "326aca98-a479-498e-9ce2-0ab849b6e714",
+      "name": "set Webhook Path: summary"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7139d64b-a93e-408f-9551-1e88c1c6d630",
+              "name": "webhook_path",
+              "value": "/wf-02b-timeline",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        784,
+        -432
+      ],
+      "id": "0c790523-f25f-43b6-85c7-454ca9c3db15",
+      "name": "Set Webhook Path: timeline"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bb22828d-b0dc-4ff6-bcc7-60d7ec432ecf",
+              "name": "webhook_path",
+              "value": "/wf-03-retrieve",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        784,
+        -240
+      ],
+      "id": "4403a17b-14e5-491f-aaa4-13b239754029",
+      "name": "Set Webhook Path: retrieval"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5607a0a0-6705-488e-90ea-effb66f4c040",
+              "name": "webhook_path",
+              "value": "/wf-04-analyze",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        784,
+        -48
+      ],
+      "id": "ec2d2051-5c44-468c-8c1a-64fc837770a3",
+      "name": "Set Webhook Path: analysis"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9a72277f-95bc-4972-a605-b1a3aecb7eb6",
+              "name": "webhook_path",
+              "value": "/wf-05-ask",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        784,
+        144
+      ],
+      "id": "774e1765-a48c-492d-8688-95bd6d727496",
+      "name": "Set Webhook Path: ask"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://mashora.app.n8n.cloud/webhook' + $json.webhook_path }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"run_id\": \"{{ $('Edit Fields: Classify Error & Safe Message').first().json.target_id }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1216,
+        -192
+      ],
+      "id": "c23e5a2b-727c-4492-9d62-3b8c872faa7b",
+      "name": "HTTP Request: Re-call Origin Webhook",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "RYsIqneTbFfX4yyM",
+          "name": "Mashoora Webhook Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.fail_document(\n  $1::uuid,\n  $2::text,\n  $3::public.error_kind\n);",
+        "options": {
+          "queryReplacement": "={{ [$json.target_id, $json.safe_message, $json.error_kind] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        -144,
+        -32
+      ],
+      "id": "8e920046-df9f-4cf9-b1ca-22356471146c",
+      "name": "Postgres: fail_document",
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Postgres: find_execution_target",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: find_execution_target": {
+      "main": [
+        [
+          {
+            "node": "If: target_id exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If: target_id exists": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields: Classify Error & Safe Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields: Classify Error & Safe Message": {
+      "main": [
+        [
+          {
+            "node": "If: target_type === run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If: target_type === run": {
+      "main": [
+        [
+          {
+            "node": "postgres: fail_run",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Postgres: fail_document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "postgres: fail_run": {
+      "main": [
+        [
+          {
+            "node": "If: will_retry === true",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If: will_retry === true": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Switch: task_type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch: task_type": {
+      "main": [
+        [
+          {
+            "node": "set Webhook Path: summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Webhook Path: timeline",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Webhook Path: retrieval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Webhook Path: analysis",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Webhook Path: ask",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set Webhook Path: summary": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: Re-call Origin Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Webhook Path: timeline": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: Re-call Origin Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Webhook Path: retrieval": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: Re-call Origin Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Webhook Path: analysis": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: Re-call Origin Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Webhook Path: ask": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: Re-call Origin Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "d63be97a-46b7-4dc6-a307-6f046e038980",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
+  "id": "zMGX0C5PJ8unhT6J",
+  "tags": []
+}

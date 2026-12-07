@@ -1,0 +1,514 @@
+{
+  "name": "WF-03 Legal Retrieval",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "wf-03-retrieve",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        160
+      ],
+      "id": "6244b1db-9bde-4510-a198-47aa981319f8",
+      "webhookId": "20909ad2-aef9-43a7-9615-5b48ac3e6b89",
+      "name": "Webhook",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "RYsIqneTbFfX4yyM",
+          "name": "Mashoora Webhook Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bE2DgTL1kEXEM7bu",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/bE2DgTL1kEXEM7bu",
+          "cachedResultName": "SW-01 Run Bootstrap"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ String($('Webhook').first().json.body.run_id ?? '').trim() }}",
+            "execution_id": "={{ $execution.id }}",
+            "model_id": "text-embedding-3-small",
+            "prompt_version": "wf03-v1",
+            "schema_version": "1.0",
+            "load_chunks": false,
+            "load_notes": false,
+            "load_legal": false
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "model_id",
+              "displayName": "model_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "prompt_version",
+              "displayName": "prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "schema_version",
+              "displayName": "schema_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "load_chunks",
+              "displayName": "load_chunks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            },
+            {
+              "id": "load_notes",
+              "displayName": "load_notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            },
+            {
+              "id": "load_legal",
+              "displayName": "load_legal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -256,
+        160
+      ],
+      "id": "c7c8b1fa-b10a-4696-a29f-029c6ddd9c6a",
+      "name": "Execute Sub-workflow: SW-01 Run Bootstrap"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.started }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -32,
+        160
+      ],
+      "id": "a0bca649-b767-4b15-93c9-789896e0c0d3",
+      "name": "IF: Started?"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n  coalesce(\n    (SELECT string_agg(claim_text, E'\\n')\n       FROM public.summary_claims\n      WHERE summary_id = public.try_uuid($2::text)\n        AND section IN ('charges', 'facts', 'overview')),\n    (SELECT string_agg(content, E'\\n')\n       FROM (SELECT content FROM public.get_run_chunks($1::uuid, 15, 0)) s)\n  ) AS query_text;",
+        "options": {
+          "queryReplacement": "={{ [$json.run.id, $json.run.params?.summary_id ?? ''] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        176,
+        144
+      ],
+      "id": "e164b3b0-f03c-4645-8e08-9f8196ac1d6e",
+      "name": "Postgres: Load Query Facts",
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = ($input.first().json.query_text || '').toString();\nconst query_text = raw.slice(0, 3000);\nif (!query_text.trim()) {\n  throw new Error('WF-03: no summary or chunks found to build a search query from');\n}\n// Article numbers mentioned in the text (Arabic or Latin digits) for the exact-match lookup\nconst found = [...query_text.matchAll(/(?:المادة|مادة)\\s*\\(?\\s*([٠-٩0-9]+)/g)]\n  .map(m => m[1].replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)));\nconst articles = [...new Set(found)].slice(0, 10);\n\n// One item per bucket: the vector store searches each bucket separately\nreturn ['main', 'not_yet_in_force', 'doctrine'].map(bucket => ({\n  json: { query_text, articles, bucket }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        128
+      ],
+      "id": "489f9708-2b01-477e-bdf8-472cc879e7c1",
+      "name": "Code: Build Query Text"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.search_legal_sources_text($1::text, 'main'::public.candidate_bucket, 15)\nUNION ALL\nSELECT * FROM public.search_legal_sources_text($1::text, 'not_yet_in_force'::public.candidate_bucket, 15)\nUNION ALL\nSELECT * FROM public.search_legal_sources_text($1::text, 'doctrine'::public.candidate_bucket, 15);",
+        "options": {
+          "queryReplacement": "={{ [$('Code: Build Query Text').first().json.query_text] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1056,
+        128
+      ],
+      "id": "355a382b-5eda-4e44-8fc3-a0f0c912cf0d",
+      "name": "Postgres: search_legal_sources_text",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.*\n  FROM unnest(string_to_array($1::text, ',')) AS n(num)\n CROSS JOIN LATERAL (\n   SELECT * FROM public.find_legal_article('58', 1937, n.num)\n   UNION ALL\n   SELECT * FROM public.find_legal_article('150', 1950, n.num)\n ) a;",
+        "options": {
+          "queryReplacement": "={{ [$('Code: Build Query Text').first().json.articles.join(',')] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1280,
+        128
+      ],
+      "id": "bec0c2ae-188a-4186-90ad-53558363007d",
+      "name": "Postgres: find_legal_article",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const run = $('Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run;\nconst rows = (name) => $(name).all().map(i => i.json).filter(r => r && r.legal_source_id);\n\n// Vector hits below this cosine similarity are dropped as unrelated (raise it if noise remains)\nconst MIN_SIM = 0.35;\n\nconst allVec = $('Supabase Vector Store').all()\n  .map(i => i.json)\n  .filter(j => j?.document?.metadata?.legal_source_id)\n  .map(j => ({\n    legal_source_id: j.document.metadata.legal_source_id,\n    bucket: j.document.metadata.bucket,\n    score: Number(j.score)\n  }));\n// Cosine similarity per source (0..1): this is what the lawyer sees as the match %.\n// The RRF value below only orders the list; it is never shown.\nconst similarity = {};\nfor (const v of allVec) {\n  if (Number.isFinite(v.score)) similarity[v.legal_source_id] = Math.max(similarity[v.legal_source_id] ?? 0, v.score);\n}\nconst vec = allVec.filter(v => v.score >= MIN_SIM);\nconst fts = rows('Postgres: search_legal_sources_text');\nconst exact = rows('Postgres: find_legal_article');\n\nconst K = 60;\nconst buckets = ['main', 'not_yet_in_force', 'doctrine'];\nconst scores = { main: {}, not_yet_in_force: {}, doctrine: {} };\nconst add = (bucket, id, rank) => {\n  if (!scores[bucket]) return;\n  scores[bucket][id] = (scores[bucket][id] || 0) + 1 / (K + rank);\n};\nconst byScoreDesc = (a, b) => Number(b.score) - Number(a.score);\n\nfor (const b of buckets) {\n  vec.filter(r => r.bucket === b).sort(byScoreDesc).forEach((r, i) => add(b, r.legal_source_id, i + 1));\n  fts.filter(r => r.bucket === b).sort(byScoreDesc).forEach((r, i) => add(b, r.legal_source_id, i + 1));\n}\n\n// Exact article hits: boosted like a rank-1..n hit in the bucket their status belongs to.\n// Repealed / unknown never enter a bucket here.\nconst exactRank = { main: 0, not_yet_in_force: 0 };\nfor (const r of exact) {\n  const b = r.status === 'in_force' ? 'main' : r.status === 'not_yet_in_force' ? 'not_yet_in_force' : null;\n  if (!b) continue;\n  add(b, r.legal_source_id, ++exactRank[b]);\n}\n\nconst candidates = [];\nconst counts = {};\nfor (const [bucket, map] of Object.entries(scores)) {\n  const sorted = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 10);\n  counts[bucket] = sorted.length;\n  sorted.forEach(([legal_source_id], idx) => {\n    const sim = similarity[legal_source_id];\n    candidates.push({\n      run_id: run.id,\n      case_id: run.case_id,\n      owner_id: run.owner_id,\n      legal_source_id,\n      bucket,\n      rank: idx + 1,\n      // null when only the keyword / exact-article search found it (no similarity to show)\n      score: sim == null ? null : Number(sim.toFixed(4))\n    });\n  });\n}\nreturn [{ json: { candidates, counts } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1504,
+        128
+      ],
+      "id": "38c2b4c2-a421-4a14-bbd1-aecb44a44554",
+      "name": "Code: RRF Merge Top-10 Per Bucket"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.run_legal_candidates\n  (run_id, case_id, owner_id, legal_source_id, bucket, rank, score)\nSELECT c.run_id, c.case_id, c.owner_id, c.legal_source_id,\n       c.bucket::public.candidate_bucket, c.rank, c.score\n  FROM jsonb_to_recordset($1::jsonb)\n       AS c(run_id uuid, case_id uuid, owner_id uuid, legal_source_id uuid, bucket text, rank int, score real)\nON CONFLICT (run_id, legal_source_id)\nDO UPDATE SET bucket = EXCLUDED.bucket, rank = EXCLUDED.rank, score = EXCLUDED.score;",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.candidates)] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1728,
+        128
+      ],
+      "id": "84c12033-0901-49be-be00-1f0c238aaee6",
+      "name": "Postgres: Insert run_legal_candidates",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.complete_run($1::uuid, $2::jsonb, NULL::int, NULL::int, NULL::numeric);",
+        "options": {
+          "queryReplacement": "={{ [$('Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run.id, JSON.stringify({ candidate_count: $('Code: RRF Merge Top-10 Per Bucket').first().json.candidates.length, per_bucket: $('Code: RRF Merge Top-10 Per Bucket').first().json.counts })] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1936,
+        128
+      ],
+      "id": "49aafcf9-c8e1-4730-b5c2-9a142fa64807",
+      "name": "Postgres: complete_run",
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "tableName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "legal_sources",
+          "cachedResultName": "legal_sources"
+        },
+        "prompt": "={{ $json.query_text }}",
+        "topK": 15,
+        "options": {
+          "queryName": "match_legal_sources_n8n",
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "bucket",
+                "value": "={{ $json.bucket }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "8986020b-589f-446b-92f3-cafcf1ecfae8",
+      "name": "Supabase Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        704,
+        128
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "KCGG3fqp2jj7lJRH",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "dimensions": 1536
+        }
+      },
+      "id": "99377f96-f58c-47a1-9e8d-16c0fad84270",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        688,
+        352
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Execute Sub-workflow: SW-01 Run Bootstrap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Sub-workflow: SW-01 Run Bootstrap": {
+      "main": [
+        [
+          {
+            "node": "IF: Started?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: Started?": {
+      "main": [
+        [
+          {
+            "node": "Postgres: Load Query Facts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: Load Query Facts": {
+      "main": [
+        [
+          {
+            "node": "Code: Build Query Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: search_legal_sources_text": {
+      "main": [
+        [
+          {
+            "node": "Postgres: find_legal_article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: find_legal_article": {
+      "main": [
+        [
+          {
+            "node": "Code: RRF Merge Top-10 Per Bucket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: RRF Merge Top-10 Per Bucket": {
+      "main": [
+        [
+          {
+            "node": "Postgres: Insert run_legal_candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: Insert run_legal_candidates": {
+      "main": [
+        [
+          {
+            "node": "Postgres: complete_run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Build Query Text": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store": {
+      "main": [
+        [
+          {
+            "node": "Postgres: search_legal_sources_text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "errorWorkflow": "zMGX0C5PJ8unhT6J"
+  },
+  "versionId": "d1fdd5f9-925b-4f93-a3e7-4860c76b6685",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
+  "id": "ujv2fO7VxbWI3Ihu",
+  "tags": []
+}

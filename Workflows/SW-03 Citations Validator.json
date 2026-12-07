@@ -1,0 +1,733 @@
+{
+  "name": "SW-03 Citations Validator",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "run_id"
+            },
+            {
+              "name": "case_id"
+            },
+            {
+              "name": "owner_id"
+            },
+            {
+              "name": "target_type"
+            },
+            {
+              "name": "items",
+              "type": "array"
+            }
+          ]
+        }
+      },
+      "id": "sw03-trigger-01",
+      "name": "1. When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1040,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json || {};\n\nconst UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nconst cleanUuid = (v) => {\n  if (v === null || v === undefined) return null;\n  const s = String(v).trim();\n  return UUID_RE.test(s) ? s.toLowerCase() : null;\n};\n\nconst cleanExcerpt = (v) => {\n  if (v === null || v === undefined) return '';\n  return String(v)\n    .trim()\n    .replace(/^[«»\"“”'‘’….,،؛:\\s]+|[«»\"“”'‘’….,،؛:\\s]+$/g, '')\n    .trim();\n};\n\nconst run_id = cleanUuid(input.run_id);\nconst case_id = cleanUuid(input.case_id);\nconst owner_id = cleanUuid(input.owner_id);\nconst target_type = String(input.target_type ?? '').trim();\nconst allowedTargets = new Set(['event', 'summary_claim', 'analysis_item', 'chat_message']);\n\nif (!run_id || !case_id || !owner_id) {\n  throw new Error(`SW-03 invalid scope UUIDs (run_id=${input.run_id}, case_id=${input.case_id}, owner_id=${input.owner_id})`);\n}\nif (!allowedTargets.has(target_type)) {\n  throw new Error(`SW-03 invalid target_type \"${input.target_type}\" (expected event | summary_claim | analysis_item | chat_message)`);\n}\n\nconst flat = [];\nconst meta = [];\nconst seen = new Set();\n\nfor (const item of Array.isArray(input.items) ? input.items : []) {\n  const target_id = cleanUuid(item?.target_id);\n  if (!target_id) {\n    throw new Error(`SW-03 item is missing a valid target_id UUID`);\n  }\n  const citations = Array.isArray(item?.citations) ? item.citations : [];\n  for (const c of citations) {\n    if (!c || typeof c !== 'object') continue;\n    const rawKind = String(c.kind ?? '').trim().toLowerCase();\n    const docId = cleanUuid(c.document_id);\n    const chunkId = cleanUuid(c.chunk_id);\n    const legalId = cleanUuid(c.legal_source_id);\n    const noteId = cleanUuid(c.note_id);\n\n    // Infer intended kind if model left default 'document' while populating legal_source_id or note_id\n    let kind = rawKind || 'document';\n    if ((kind === 'document' || !rawKind) && !docId && !chunkId) {\n      if (legalId && !noteId) kind = 'legal_source';\n      else if (noteId && !legalId) kind = 'note';\n    }\n\n    const excerpt = cleanExcerpt(c.excerpt ?? c.quoted_excerpt ?? '');\n    const normalized = {\n      kind,\n      document_id: kind === 'document' ? docId : null,\n      chunk_id: kind === 'document' ? chunkId : null,\n      legal_source_id: kind === 'legal_source' ? legalId : null,\n      note_id: kind === 'note' ? noteId : null,\n      excerpt\n    };\n\n    const dedupeKey = [\n      target_id,\n      normalized.kind,\n      normalized.document_id ?? '',\n      normalized.chunk_id ?? '',\n      normalized.legal_source_id ?? '',\n      normalized.note_id ?? '',\n      normalized.excerpt\n    ].join('|');\n    if (seen.has(dedupeKey)) continue;\n    seen.add(dedupeKey);\n\n    flat.push(normalized);\n    meta.push({ target_id, ...normalized });\n  }\n}\n\nreturn [{\n  json: {\n    run_id,\n    case_id,\n    owner_id,\n    target_type,\n    flat,\n    meta\n  }\n}];"
+      },
+      "id": "sw03-flatten-02",
+      "name": "2. Code: Validate & Flatten Citations",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -800,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-flat-len",
+              "leftValue": "={{ $json.flat.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "sw03-if-flat-03",
+      "name": "3. IF: flat.length > 0?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -560,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "z-ins",
+              "name": "inserted_count",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "z-rej",
+              "name": "rejected_count",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "z-flg",
+              "name": "flagged_target_ids",
+              "value": "={{ [] }}",
+              "type": "array"
+            },
+            {
+              "id": "z-det",
+              "name": "details",
+              "value": "={{ [] }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "sw03-empty-out-03b",
+      "name": "3b. Edit Fields: 0 Citations Output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -304,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.validate_citations($1::uuid, $2::jsonb);",
+        "options": {
+          "queryReplacement": "={{ [$json.run_id, JSON.stringify($json.flat)] }}"
+        }
+      },
+      "id": "sw03-pg-validate-04",
+      "name": "4. Postgres: validate_citations",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -304,
+        144
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('2. Code: Validate & Flatten Citations').first().json;\nconst rawResults = $input.all().map(i => i.json).filter(r => r && r.idx !== undefined && r.idx !== null);\n\nconst fkMap = {\n  event: 'event_id',\n  summary_claim: 'summary_claim_id',\n  analysis_item: 'analysis_item_id',\n  chat_message: 'chat_message_id'\n};\nconst fkCol = fkMap[ctx.target_type];\nif (!fkCol) {\n  throw new Error(`SW-03 invalid target_type: ${ctx.target_type}`);\n}\n\nconst byIdx = new Map();\nfor (const r of rawResults) {\n  byIdx.set(Number(r.idx), r);\n}\n\nconst validRows = [];\nconst invalidTargets = new Set();\nconst details = [];\nlet rejected_count = 0;\n\nfor (let idx = 0; idx < ctx.meta.length; idx++) {\n  const src = ctx.meta[idx];\n  const r = byIdx.get(idx);\n  const ok = Boolean(r && r.ok === true);\n  const reason = ok ? null : (r?.reason ?? 'validation_missing');\n\n  details.push({\n    target_id: src.target_id,\n    kind: src.kind,\n    document_id: src.document_id,\n    chunk_id: src.chunk_id,\n    legal_source_id: src.legal_source_id,\n    note_id: src.note_id,\n    ok,\n    reason,\n    page_number: ok ? (r?.page_number ?? null) : null,\n    file_name: ok ? (r?.file_name ?? null) : null\n  });\n\n  if (ok) {\n    validRows.push({\n      case_id: ctx.case_id,\n      owner_id: ctx.owner_id,\n      run_id: ctx.run_id,\n      event_id: fkCol === 'event_id' ? src.target_id : null,\n      summary_claim_id: fkCol === 'summary_claim_id' ? src.target_id : null,\n      analysis_item_id: fkCol === 'analysis_item_id' ? src.target_id : null,\n      chat_message_id: fkCol === 'chat_message_id' ? src.target_id : null,\n      kind: src.kind,\n      document_id: src.document_id,\n      chunk_id: src.chunk_id,\n      legal_source_id: src.legal_source_id,\n      note_id: src.note_id,\n      quoted_excerpt: src.excerpt\n    });\n  } else {\n    rejected_count += 1;\n    invalidTargets.add(src.target_id);\n  }\n}\n\nreturn [{\n  json: {\n    run_id: ctx.run_id,\n    case_id: ctx.case_id,\n    owner_id: ctx.owner_id,\n    target_type: ctx.target_type,\n    validRows,\n    rejected_count,\n    flagged_target_ids: [...invalidTargets],\n    details\n  }\n}];"
+      },
+      "id": "sw03-split-valid-05",
+      "name": "5. Code: Split Valid & Invalid",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-valid-len",
+              "leftValue": "={{ $json.validRows.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "sw03-if-valid-06",
+      "name": "6. IF: Valid > 0?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH ins AS (\n  INSERT INTO public.citations (\n    case_id,\n    owner_id,\n    run_id,\n    event_id,\n    summary_claim_id,\n    analysis_item_id,\n    chat_message_id,\n    kind,\n    document_id,\n    chunk_id,\n    legal_source_id,\n    note_id,\n    quoted_excerpt\n  )\n  SELECT\n    r.case_id,\n    r.owner_id,\n    r.run_id,\n    r.event_id,\n    r.summary_claim_id,\n    r.analysis_item_id,\n    r.chat_message_id,\n    r.kind::public.citation_kind,\n    r.document_id,\n    r.chunk_id,\n    r.legal_source_id,\n    r.note_id,\n    r.quoted_excerpt\n  FROM jsonb_to_recordset($1::jsonb) AS r(\n    case_id          uuid,\n    owner_id         uuid,\n    run_id           uuid,\n    event_id         uuid,\n    summary_claim_id uuid,\n    analysis_item_id uuid,\n    chat_message_id  uuid,\n    kind             text,\n    document_id      uuid,\n    chunk_id         uuid,\n    legal_source_id  uuid,\n    note_id          uuid,\n    quoted_excerpt   text\n  )\n  RETURNING id\n)\nSELECT count(*)::int AS db_inserted_count FROM ins;",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($('5. Code: Split Valid & Invalid').first().json.validRows)] }}"
+        }
+      },
+      "id": "sw03-pg-insert-06a",
+      "name": "6a. Postgres: Bulk Insert Citations",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        496,
+        0
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-flagged-len",
+              "leftValue": "={{ $('5. Code: Split Valid & Invalid').first().json.flagged_target_ids.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "sw03-if-flagged-07",
+      "name": "7. IF: Flagged > 0?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        784,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "t-event",
+                    "leftValue": "={{ $('5. Code: Split Valid & Invalid').first().json.target_type }}",
+                    "rightValue": "event",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "event"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "t-summary_claim",
+                    "leftValue": "={{ $('5. Code: Split Valid & Invalid').first().json.target_type }}",
+                    "rightValue": "summary_claim",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "summary_claim"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "t-analysis_item",
+                    "leftValue": "={{ $('5. Code: Split Valid & Invalid').first().json.target_type }}",
+                    "rightValue": "analysis_item",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "analysis_item"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "t-chat_message",
+                    "leftValue": "={{ $('5. Code: Split Valid & Invalid').first().json.target_type }}",
+                    "rightValue": "chat_message",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "chat_message"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "invalid"
+        }
+      },
+      "id": "sw03-switch-target-07a",
+      "name": "7a. Switch: target_type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1040,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=SW-03 unsupported target_type: {{ $('5. Code: Split Valid & Invalid').first().json.target_type }}"
+      },
+      "id": "sw03-stop-target",
+      "name": "Stop and Error: Invalid target_type",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH upd AS (\n  UPDATE public.case_events\n     SET review_flags = public.merge_flags(review_flags, ARRAY['invalid_citation']::public.review_flag[]),\n         review_status = CASE WHEN review_status = 'ai_extracted' THEN 'needs_review'::public.review_status ELSE review_status END\n   WHERE case_id = $1::uuid\n     AND owner_id = $2::uuid\n     AND id IN (SELECT (value)::uuid FROM jsonb_array_elements_text($3::jsonb))\n  RETURNING id\n)\nSELECT count(*)::int AS flagged_updated_count FROM upd;",
+        "options": {
+          "queryReplacement": "={{ [$('5. Code: Split Valid & Invalid').first().json.case_id, $('5. Code: Split Valid & Invalid').first().json.owner_id, JSON.stringify($('5. Code: Split Valid & Invalid').first().json.flagged_target_ids)] }}"
+        }
+      },
+      "id": "sw03-pg-flag-event",
+      "name": "7b1. Postgres: Flag case_events",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1344,
+        -240
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH upd AS (\n  UPDATE public.summary_claims\n     SET review_flags = public.merge_flags(review_flags, ARRAY['invalid_citation']::public.review_flag[]),\n         review_status = CASE WHEN review_status = 'ai_extracted' THEN 'needs_review'::public.review_status ELSE review_status END\n   WHERE case_id = $1::uuid\n     AND owner_id = $2::uuid\n     AND id IN (SELECT (value)::uuid FROM jsonb_array_elements_text($3::jsonb))\n  RETURNING id\n)\nSELECT count(*)::int AS flagged_updated_count FROM upd;",
+        "options": {
+          "queryReplacement": "={{ [$('5. Code: Split Valid & Invalid').first().json.case_id, $('5. Code: Split Valid & Invalid').first().json.owner_id, JSON.stringify($('5. Code: Split Valid & Invalid').first().json.flagged_target_ids)] }}"
+        }
+      },
+      "id": "sw03-pg-flag-claim",
+      "name": "7b2. Postgres: Flag summary_claims",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1344,
+        -80
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH upd AS (\n  UPDATE public.analysis_items\n     SET review_flags = public.merge_flags(review_flags, ARRAY['invalid_citation']::public.review_flag[]),\n         review_status = CASE WHEN review_status = 'ai_extracted' THEN 'needs_review'::public.review_status ELSE review_status END\n   WHERE case_id = $1::uuid\n     AND owner_id = $2::uuid\n     AND id IN (SELECT (value)::uuid FROM jsonb_array_elements_text($3::jsonb))\n  RETURNING id\n)\nSELECT count(*)::int AS flagged_updated_count FROM upd;",
+        "options": {
+          "queryReplacement": "={{ [$('5. Code: Split Valid & Invalid').first().json.case_id, $('5. Code: Split Valid & Invalid').first().json.owner_id, JSON.stringify($('5. Code: Split Valid & Invalid').first().json.flagged_target_ids)] }}"
+        }
+      },
+      "id": "sw03-pg-flag-analysis",
+      "name": "7b3. Postgres: Flag analysis_items",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1344,
+        80
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH upd AS (\n  UPDATE public.chat_messages\n     SET review_flags = public.merge_flags(review_flags, ARRAY['invalid_citation']::public.review_flag[])\n   WHERE case_id = $1::uuid\n     AND owner_id = $2::uuid\n     AND id IN (SELECT (value)::uuid FROM jsonb_array_elements_text($3::jsonb))\n  RETURNING id\n)\nSELECT count(*)::int AS flagged_updated_count FROM upd;",
+        "options": {
+          "queryReplacement": "={{ [$('5. Code: Split Valid & Invalid').first().json.case_id, $('5. Code: Split Valid & Invalid').first().json.owner_id, JSON.stringify($('5. Code: Split Valid & Invalid').first().json.flagged_target_ids)] }}"
+        }
+      },
+      "id": "sw03-pg-flag-chat",
+      "name": "7b4. Postgres: Flag chat_messages",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1344,
+        240
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-ins",
+              "name": "inserted_count",
+              "value": "={{ $('5. Code: Split Valid & Invalid').first().json.validRows.length }}",
+              "type": "number"
+            },
+            {
+              "id": "out-rej",
+              "name": "rejected_count",
+              "value": "={{ $('5. Code: Split Valid & Invalid').first().json.rejected_count }}",
+              "type": "number"
+            },
+            {
+              "id": "out-flg",
+              "name": "flagged_target_ids",
+              "value": "={{ $('5. Code: Split Valid & Invalid').first().json.flagged_target_ids }}",
+              "type": "array"
+            },
+            {
+              "id": "out-det",
+              "name": "details",
+              "value": "={{ $('5. Code: Split Valid & Invalid').first().json.details }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "sw03-summary-08",
+      "name": "8. Edit Fields: Summary",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1680,
+        144
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "1. When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "2. Code: Validate & Flatten Citations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Code: Validate & Flatten Citations": {
+      "main": [
+        [
+          {
+            "node": "3. IF: flat.length > 0?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. IF: flat.length > 0?": {
+      "main": [
+        [
+          {
+            "node": "4. Postgres: validate_citations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "3b. Edit Fields: 0 Citations Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Postgres: validate_citations": {
+      "main": [
+        [
+          {
+            "node": "5. Code: Split Valid & Invalid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Code: Split Valid & Invalid": {
+      "main": [
+        [
+          {
+            "node": "6. IF: Valid > 0?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6. IF: Valid > 0?": {
+      "main": [
+        [
+          {
+            "node": "6a. Postgres: Bulk Insert Citations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "7. IF: Flagged > 0?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6a. Postgres: Bulk Insert Citations": {
+      "main": [
+        [
+          {
+            "node": "7. IF: Flagged > 0?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7. IF: Flagged > 0?": {
+      "main": [
+        [
+          {
+            "node": "7a. Switch: target_type",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "8. Edit Fields: Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7a. Switch: target_type": {
+      "main": [
+        [
+          {
+            "node": "7b1. Postgres: Flag case_events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "7b2. Postgres: Flag summary_claims",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "7b3. Postgres: Flag analysis_items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "7b4. Postgres: Flag chat_messages",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error: Invalid target_type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7b1. Postgres: Flag case_events": {
+      "main": [
+        [
+          {
+            "node": "8. Edit Fields: Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7b2. Postgres: Flag summary_claims": {
+      "main": [
+        [
+          {
+            "node": "8. Edit Fields: Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7b3. Postgres: Flag analysis_items": {
+      "main": [
+        [
+          {
+            "node": "8. Edit Fields: Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7b4. Postgres: Flag chat_messages": {
+      "main": [
+        [
+          {
+            "node": "8. Edit Fields: Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "264f1712-a310-4f03-a17a-5dc510fc6f61",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
+  "id": "dehEFTONbI3GGGcW",
+  "tags": []
+}

@@ -1,0 +1,902 @@
+{
+  "name": "SW-02 Model Call",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "system_prompt"
+            },
+            {
+              "name": "user_prompt"
+            },
+            {
+              "name": "model_id"
+            },
+            {
+              "name": "schema_name"
+            },
+            {
+              "name": "temperature",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "id": "sw02-trigger",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1840,
+        1376
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c-user-prompt",
+              "leftValue": "={{ String($json.user_prompt ?? '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c-system-prompt",
+              "leftValue": "={{ String($json.system_prompt ?? '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c-model",
+              "leftValue": "={{ String($json.model_id ?? '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "sw02-if-valid",
+      "name": "1b. IF: Inputs Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1616,
+        1376
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=SW-02 invalid input: system_prompt, user_prompt and model_id are required (schema_name={{ $json.schema_name }})"
+      },
+      "id": "sw02-stop-invalid",
+      "name": "Stop and Error: Invalid Input",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        -1392,
+        1504
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r-summary_map",
+                    "leftValue": "={{ String($json.schema_name ?? '').trim() }}",
+                    "rightValue": "summary_map",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "summary_map"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r-summary_merge",
+                    "leftValue": "={{ String($json.schema_name ?? '').trim() }}",
+                    "rightValue": "summary_merge",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "summary_merge"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r-timeline_map",
+                    "leftValue": "={{ String($json.schema_name ?? '').trim() }}",
+                    "rightValue": "timeline_map",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "timeline_map"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r-timeline_merge",
+                    "leftValue": "={{ String($json.schema_name ?? '').trim() }}",
+                    "rightValue": "timeline_merge",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "timeline_merge"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r-analysis",
+                    "leftValue": "={{ String($json.schema_name ?? '').trim() }}",
+                    "rightValue": "analysis",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "analysis"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "unsupported"
+        }
+      },
+      "id": "sw02-switch",
+      "name": "2. Switch: schema_name",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -1392,
+        1184
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Unsupported schema_name: {{ $json.schema_name }} (allowed: summary_map, summary_merge, timeline_map, timeline_merge, analysis)"
+      },
+      "id": "sw02-stop-schema",
+      "name": "Stop and Error: Unsupported Schema",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        2528
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "={{ $('When Executed by Another Workflow').first().json.model_id }}",
+          "mode": "id"
+        },
+        "options": {
+          "responseFormat": "json_object",
+          "temperature": "={{ Number($('When Executed by Another Workflow').first().json.temperature ?? 0.1) }}",
+          "timeout": 240000,
+          "maxRetries": 3
+        }
+      },
+      "id": "sw02-openai-model",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -416,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When Executed by Another Workflow').first().json.user_prompt }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "={{ $('When Executed by Another Workflow').first().json.system_prompt }}"
+            }
+          ]
+        }
+      },
+      "id": "sw02-chain-summary_map",
+      "name": "3a. Basic LLM Chain (summary_map)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        -432,
+        -512
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "sw02-autofix-summary_map",
+      "name": "Auto-fix (summary_map)",
+      "type": "@n8n/n8n-nodes-langchain.outputParserAutofixing",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"partial_facts\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"section\": {\n            \"type\": \"string\",\n            \"enum\": [\n              \"overview\",\n              \"facts\",\n              \"parties\",\n              \"charges\",\n              \"dates\",\n              \"places\",\n              \"amounts\",\n              \"other\"\n            ]\n          },\n          \"ordinal\": {\n            \"type\": [\n              \"integer\",\n              \"null\"\n            ]\n          },\n          \"claim_text\": {\n            \"type\": \"string\"\n          },\n          \"data\": {\n            \"type\": \"object\",\n            \"additionalProperties\": true,\n            \"description\": \"Structured fields. For section=parties: {name, role} with role in accused|victim|witness|arresting_officer|prosecutor|other\"\n          },\n          \"citations\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"kind\": {\n                  \"type\": \"string\",\n                  \"enum\": [\n                    \"document\"\n                  ]\n                },\n                \"document_id\": {\n                  \"type\": \"string\",\n                  \"description\": \"DOCUMENT_ID copied exactly from the chunk header\"\n                },\n                \"chunk_id\": {\n                  \"type\": \"string\",\n                  \"description\": \"CHUNK_ID copied exactly from the chunk header\"\n                },\n                \"excerpt\": {\n                  \"type\": \"string\",\n                  \"description\": \"Verbatim quote (>= 6 characters) copied from that chunk\"\n                }\n              },\n              \"required\": [\n                \"document_id\",\n                \"chunk_id\",\n                \"excerpt\"\n              ]\n            }\n          }\n        },\n        \"required\": [\n          \"section\",\n          \"claim_text\",\n          \"citations\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"partial_facts\"\n  ]\n}"
+      },
+      "id": "sw02-parser-summary_map",
+      "name": "Schema: summary_map",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When Executed by Another Workflow').first().json.user_prompt }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "={{ $('When Executed by Another Workflow').first().json.system_prompt }}"
+            }
+          ]
+        }
+      },
+      "id": "sw02-chain-summary_merge",
+      "name": "3b. Basic LLM Chain (summary_merge)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        -368,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "sw02-autofix-summary_merge",
+      "name": "Auto-fix (summary_merge)",
+      "type": "@n8n/n8n-nodes-langchain.outputParserAutofixing",
+      "typeVersion": 1,
+      "position": [
+        -304,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"overview\": {\n      \"type\": \"string\"\n    },\n    \"claims\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"section\": {\n            \"type\": \"string\",\n            \"enum\": [\n              \"overview\",\n              \"facts\",\n              \"parties\",\n              \"charges\",\n              \"dates\",\n              \"places\",\n              \"amounts\",\n              \"other\"\n            ]\n          },\n          \"ordinal\": {\n            \"type\": [\n              \"integer\",\n              \"null\"\n            ]\n          },\n          \"claim_text\": {\n            \"type\": \"string\"\n          },\n          \"data\": {\n            \"type\": \"object\",\n            \"additionalProperties\": true,\n            \"description\": \"Structured fields. For section=parties: {name, role} with role in accused|victim|witness|arresting_officer|prosecutor|other\"\n          },\n          \"citations\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"kind\": {\n                  \"type\": \"string\",\n                  \"enum\": [\n                    \"document\"\n                  ]\n                },\n                \"document_id\": {\n                  \"type\": \"string\",\n                  \"description\": \"DOCUMENT_ID copied exactly from the chunk header\"\n                },\n                \"chunk_id\": {\n                  \"type\": \"string\",\n                  \"description\": \"CHUNK_ID copied exactly from the chunk header\"\n                },\n                \"excerpt\": {\n                  \"type\": \"string\",\n                  \"description\": \"Verbatim quote (>= 6 characters) copied from that chunk\"\n                }\n              },\n              \"required\": [\n                \"document_id\",\n                \"chunk_id\",\n                \"excerpt\"\n              ]\n            }\n          }\n        },\n        \"required\": [\n          \"section\",\n          \"claim_text\",\n          \"citations\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"overview\",\n    \"claims\"\n  ]\n}"
+      },
+      "id": "sw02-parser-summary_merge",
+      "name": "Schema: summary_merge",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        -192,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When Executed by Another Workflow').first().json.user_prompt }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "={{ $('When Executed by Another Workflow').first().json.system_prompt }}"
+            }
+          ]
+        }
+      },
+      "id": "sw02-chain-timeline_map",
+      "name": "3c. Basic LLM Chain (timeline_map)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        -384,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "sw02-autofix-timeline_map",
+      "name": "Auto-fix (timeline_map)",
+      "type": "@n8n/n8n-nodes-langchain.outputParserAutofixing",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"events\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"temp_id\": {\n            \"type\": \"string\"\n          },\n          \"parent_temp_id\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"event_type\": {\n            \"type\": \"string\",\n            \"enum\": [\n              \"incident\",\n              \"arrest\",\n              \"search\",\n              \"police_report\",\n              \"prosecution_interrogation\",\n              \"detention_order\",\n              \"detention_renewal\",\n              \"referral\",\n              \"hearing\",\n              \"forensic_report\",\n              \"other\"\n            ]\n          },\n          \"title\": {\n            \"type\": \"string\"\n          },\n          \"description\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"date_text\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"date_start\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ],\n            \"description\": \"ISO YYYY-MM-DD or null\"\n          },\n          \"date_end\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ],\n            \"description\": \"ISO YYYY-MM-DD or null\"\n          },\n          \"date_precision\": {\n            \"type\": \"string\",\n            \"enum\": [\n              \"exact\",\n              \"month\",\n              \"year\",\n              \"approximate\",\n              \"unknown\"\n            ]\n          },\n          \"detention_days\": {\n            \"type\": [\n              \"integer\",\n              \"null\"\n            ]\n          },\n          \"conflict_key\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"citations\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"kind\": {\n                  \"type\": \"string\",\n                  \"enum\": [\n                    \"document\"\n                  ]\n                },\n                \"document_id\": {\n                  \"type\": \"string\",\n                  \"description\": \"DOCUMENT_ID copied exactly from the chunk header\"\n                },\n                \"chunk_id\": {\n                  \"type\": \"string\",\n                  \"description\": \"CHUNK_ID copied exactly from the chunk header\"\n                },\n                \"excerpt\": {\n                  \"type\": \"string\",\n                  \"description\": \"Verbatim quote (>= 6 characters) copied from that chunk\"\n                }\n              },\n              \"required\": [\n                \"document_id\",\n                \"chunk_id\",\n                \"excerpt\"\n              ]\n            }\n          }\n        },\n        \"required\": [\n          \"temp_id\",\n          \"event_type\",\n          \"title\",\n          \"date_precision\",\n          \"citations\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"events\"\n  ]\n}"
+      },
+      "id": "sw02-parser-timeline_map",
+      "name": "Schema: timeline_map",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        -304,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When Executed by Another Workflow').first().json.user_prompt }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "={{ $('When Executed by Another Workflow').first().json.system_prompt }}"
+            }
+          ]
+        }
+      },
+      "id": "sw02-chain-timeline_merge",
+      "name": "3d. Basic LLM Chain (timeline_merge)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        -336,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "sw02-autofix-timeline_merge",
+      "name": "Auto-fix (timeline_merge)",
+      "type": "@n8n/n8n-nodes-langchain.outputParserAutofixing",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        1552
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"events\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"temp_id\": {\n            \"type\": \"string\"\n          },\n          \"parent_temp_id\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"event_type\": {\n            \"type\": \"string\",\n            \"enum\": [\n              \"incident\",\n              \"arrest\",\n              \"search\",\n              \"police_report\",\n              \"prosecution_interrogation\",\n              \"detention_order\",\n              \"detention_renewal\",\n              \"referral\",\n              \"hearing\",\n              \"forensic_report\",\n              \"other\"\n            ]\n          },\n          \"title\": {\n            \"type\": \"string\"\n          },\n          \"description\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"date_text\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"date_start\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ],\n            \"description\": \"ISO YYYY-MM-DD or null\"\n          },\n          \"date_end\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ],\n            \"description\": \"ISO YYYY-MM-DD or null\"\n          },\n          \"date_precision\": {\n            \"type\": \"string\",\n            \"enum\": [\n              \"exact\",\n              \"month\",\n              \"year\",\n              \"approximate\",\n              \"unknown\"\n            ]\n          },\n          \"detention_days\": {\n            \"type\": [\n              \"integer\",\n              \"null\"\n            ]\n          },\n          \"conflict_key\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"citations\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"kind\": {\n                  \"type\": \"string\",\n                  \"enum\": [\n                    \"document\"\n                  ]\n                },\n                \"document_id\": {\n                  \"type\": \"string\",\n                  \"description\": \"DOCUMENT_ID copied exactly from the chunk header\"\n                },\n                \"chunk_id\": {\n                  \"type\": \"string\",\n                  \"description\": \"CHUNK_ID copied exactly from the chunk header\"\n                },\n                \"excerpt\": {\n                  \"type\": \"string\",\n                  \"description\": \"Verbatim quote (>= 6 characters) copied from that chunk\"\n                }\n              },\n              \"required\": [\n                \"document_id\",\n                \"chunk_id\",\n                \"excerpt\"\n              ]\n            }\n          }\n        },\n        \"required\": [\n          \"temp_id\",\n          \"event_type\",\n          \"title\",\n          \"date_precision\",\n          \"citations\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"events\"\n  ]\n}"
+      },
+      "id": "sw02-parser-timeline_merge",
+      "name": "Schema: timeline_merge",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        -304,
+        1760
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When Executed by Another Workflow').first().json.user_prompt }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "={{ $('When Executed by Another Workflow').first().json.system_prompt }}"
+            }
+          ]
+        }
+      },
+      "id": "sw02-chain-analysis",
+      "name": "3e. Basic LLM Chain (analysis)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        -384,
+        1920
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "sw02-autofix-analysis",
+      "name": "Auto-fix (analysis)",
+      "type": "@n8n/n8n-nodes-langchain.outputParserAutofixing",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        2080
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"items\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"section\": {\n            \"type\": \"string\",\n            \"enum\": [\n              \"facts_summary\",\n              \"parties\",\n              \"charges\",\n              \"contradictions\",\n              \"defense_points\",\n              \"missing_evidence\",\n              \"follow_up_questions\"\n            ]\n          },\n          \"ordinal\": {\n            \"type\": [\n              \"integer\",\n              \"null\"\n            ]\n          },\n          \"text\": {\n            \"type\": \"string\"\n          },\n          \"basis\": {\n            \"type\": \"string\",\n            \"enum\": [\n              \"explicit\",\n              \"inference\"\n            ]\n          },\n          \"citations\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"kind\": {\n                  \"type\": \"string\",\n                  \"enum\": [\n                    \"document\",\n                    \"legal_source\",\n                    \"note\"\n                  ]\n                },\n                \"document_id\": {\n                  \"type\": [\n                    \"string\",\n                    \"null\"\n                  ]\n                },\n                \"chunk_id\": {\n                  \"type\": [\n                    \"string\",\n                    \"null\"\n                  ]\n                },\n                \"legal_source_id\": {\n                  \"type\": [\n                    \"string\",\n                    \"null\"\n                  ]\n                },\n                \"note_id\": {\n                  \"type\": [\n                    \"string\",\n                    \"null\"\n                  ]\n                },\n                \"excerpt\": {\n                  \"type\": \"string\",\n                  \"description\": \"Verbatim quote (>= 6 characters) copied from the cited source\"\n                }\n              },\n              \"required\": [\n                \"kind\",\n                \"excerpt\"\n              ]\n            }\n          }\n        },\n        \"required\": [\n          \"section\",\n          \"text\",\n          \"basis\",\n          \"citations\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"items\"\n  ]\n}"
+      },
+      "id": "sw02-parser-analysis",
+      "name": "Schema: analysis",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        -176,
+        2240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "o-ok",
+              "name": "ok",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "o-parsed",
+              "name": "parsed",
+              "value": "={{ ($json.output && typeof $json.output.output === 'object' && $json.output.output !== null) ? $json.output.output : $json.output }}",
+              "type": "object"
+            },
+            {
+              "id": "o-tin",
+              "name": "tokens_in",
+              "value": "={{ Number($json.tokenUsage?.promptTokens ?? Math.ceil((String($('When Executed by Another Workflow').first().json.system_prompt ?? '').length + String($('When Executed by Another Workflow').first().json.user_prompt ?? '').length) / 3.5)) }}",
+              "type": "number"
+            },
+            {
+              "id": "o-tout",
+              "name": "tokens_out",
+              "value": "={{ Number($json.tokenUsage?.completionTokens ?? Math.ceil(JSON.stringify($json.output ?? {}).length / 3.5)) }}",
+              "type": "number"
+            },
+            {
+              "id": "o-test",
+              "name": "tokens_estimated",
+              "value": "={{ $json.tokenUsage?.promptTokens === undefined }}",
+              "type": "boolean"
+            },
+            {
+              "id": "o-schema",
+              "name": "schema_name",
+              "value": "={{ $('When Executed by Another Workflow').first().json.schema_name }}",
+              "type": "string"
+            },
+            {
+              "id": "o-model",
+              "name": "model_id",
+              "value": "={{ $('When Executed by Another Workflow').first().json.model_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "sw02-normalize",
+      "name": "4. Edit Fields: Normalize Output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        768,
+        1360
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "1b. IF: Inputs Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1b. IF: Inputs Valid?": {
+      "main": [
+        [
+          {
+            "node": "2. Switch: schema_name",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error: Invalid Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Switch: schema_name": {
+      "main": [
+        [
+          {
+            "node": "3a. Basic LLM Chain (summary_map)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "3b. Basic LLM Chain (summary_merge)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "3c. Basic LLM Chain (timeline_map)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "3d. Basic LLM Chain (timeline_merge)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "3e. Basic LLM Chain (analysis)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error: Unsupported Schema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "3a. Basic LLM Chain (summary_map)",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Auto-fix (summary_map)",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "3b. Basic LLM Chain (summary_merge)",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Auto-fix (summary_merge)",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "3c. Basic LLM Chain (timeline_map)",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Auto-fix (timeline_map)",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "3d. Basic LLM Chain (timeline_merge)",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Auto-fix (timeline_merge)",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "3e. Basic LLM Chain (analysis)",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Auto-fix (analysis)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schema: summary_map": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Auto-fix (summary_map)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auto-fix (summary_map)": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "3a. Basic LLM Chain (summary_map)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3a. Basic LLM Chain (summary_map)": {
+      "main": [
+        [
+          {
+            "node": "4. Edit Fields: Normalize Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schema: summary_merge": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Auto-fix (summary_merge)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auto-fix (summary_merge)": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "3b. Basic LLM Chain (summary_merge)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3b. Basic LLM Chain (summary_merge)": {
+      "main": [
+        [
+          {
+            "node": "4. Edit Fields: Normalize Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schema: timeline_map": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Auto-fix (timeline_map)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auto-fix (timeline_map)": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "3c. Basic LLM Chain (timeline_map)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3c. Basic LLM Chain (timeline_map)": {
+      "main": [
+        [
+          {
+            "node": "4. Edit Fields: Normalize Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schema: timeline_merge": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Auto-fix (timeline_merge)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auto-fix (timeline_merge)": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "3d. Basic LLM Chain (timeline_merge)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3d. Basic LLM Chain (timeline_merge)": {
+      "main": [
+        [
+          {
+            "node": "4. Edit Fields: Normalize Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schema: analysis": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Auto-fix (analysis)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auto-fix (analysis)": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "3e. Basic LLM Chain (analysis)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3e. Basic LLM Chain (analysis)": {
+      "main": [
+        [
+          {
+            "node": "4. Edit Fields: Normalize Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "27f88d9b-7700-41c6-be52-28e4599d18a8",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
+  "id": "MpHCX1pI4Kw0cc0f",
+  "tags": []
+}

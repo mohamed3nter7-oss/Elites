@@ -1,0 +1,1057 @@
+{
+  "name": "WF-01: Document Ingestion",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "wf-01-ingest",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        128
+      ],
+      "id": "711a90d9-555e-4e52-89bf-c874b6138539",
+      "name": "Webhook",
+      "webhookId": "71fb161b-3c1d-4a13-8a6f-1d640e1de9bb",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "RYsIqneTbFfX4yyM",
+          "name": "Mashoora Webhook Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0ab2ffba-830e-4b13-b382-f38a269d5d58",
+              "name": "document_id",
+              "value": "={{ $json.body.document_id }}",
+              "type": "string"
+            },
+            {
+              "id": "3d9660d5-5180-4cb7-8172-cdcbfa18184a",
+              "name": "batch_size",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "d26e4742-b896-4db6-9096-0cdce411de7d",
+              "name": "requested_next_page",
+              "value": "={{ Number($json.body.next_page ?? 0) }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        128
+      ],
+      "id": "ef4d79d9-3db7-4ba1-b306-fa20e6bff30e",
+      "name": "Edit Fields: Parse Input"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.case_documents WHERE id = $1::uuid AND deleted_at IS NULL;",
+        "options": {
+          "queryReplacement": "={{ [$json.document_id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        448,
+        128
+      ],
+      "id": "1b387f1d-6384-4218-9229-9e879dc82d7f",
+      "name": "Postgres: Load Document",
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "dc5ca94c-ec78-4d8d-9030-f7a188c3217d",
+              "leftValue": "={{ ['pending', 'failed'].includes($json.status) }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        128
+      ],
+      "id": "0cdcbbe3-6869-47af-bcd1-730d1a772bb9",
+      "name": "IF: pending or failed?"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.start_document($1::uuid, $2::int, $3::text);",
+        "options": {
+          "queryReplacement": "={{ [$json.id, $json.mime_type === 'application/pdf' ? null : 1, $execution.id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1120,
+        -64
+      ],
+      "id": "32b0d61f-7702-421e-9cbc-725d1c9e49b6",
+      "name": "Postgres: start_document",
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.touch_document_heartbeat($1::uuid, $2::text, NULL);",
+        "options": {
+          "queryReplacement": "={{ [$json.id, $execution.id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1120,
+        128
+      ],
+      "id": "9fcab984-f8e8-4d69-ba24-8bf4b98b9404",
+      "name": "Postgres: touch_document_heartbeat",
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.finalize_document($1::uuid) AS final_status;",
+        "options": {
+          "queryReplacement": "={{ [$('Postgres: Load Document').first().json.id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        4528,
+        208
+      ],
+      "id": "4d0e4705-95da-4e71-847a-867101f6c1e9",
+      "name": "Postgres: finalize_document",
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "pages",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        -48
+      ],
+      "id": "3e3e615d-0621-47ab-b314-77eda5755a8f",
+      "name": "Split Out: pages"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "47db2958-2f66-446d-9ce0-3b847a2145b5",
+              "leftValue": "={{ ($json.pages ?? []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2016,
+        32
+      ],
+      "id": "7c8d8c68-cb31-4ec5-8029-7709f2dada8b",
+      "name": "IF: pages.length > 0?"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.document_pages\n  (document_id, case_id, owner_id, page_number, status, text, extraction_method, ocr_confidence, quality, quality_notes)\nVALUES\n  ($1::uuid, $2::uuid, $3::uuid, $4::int, 'ready', $5, 'ocr', $6::numeric, $7::public.page_quality, $8)\nON CONFLICT (document_id, page_number) DO UPDATE\n  SET text = EXCLUDED.text,\n      status = 'ready',\n      extraction_method = 'ocr',\n      ocr_confidence = EXCLUDED.ocr_confidence,\n      quality = EXCLUDED.quality,\n      quality_notes = EXCLUDED.quality_notes;\n",
+        "options": {
+          "queryReplacement": "={{ [$('Postgres: Load Document').first().json.id, $('Postgres: Load Document').first().json.case_id, $('Postgres: Load Document').first().json.owner_id, $json.page_number, $json.text, $json.ocr_confidence, $json.quality, $json.quality_notes] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        2464,
+        -48
+      ],
+      "id": "bd9047aa-6521-47ab-a608-1b0ff2c57cb1",
+      "name": "Postgres: Upsert document_pages",
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const doc = $('Postgres: Load Document').first().json;\nconst pages = $('Code: OCR Pages').first().json.pages || [];\nconst MAX_CHARS = 2800; // ~800 Arabic tokens; never crosses a page boundary\n\n// Paragraph pieces; an oversized paragraph is split at a line break or sentence end.\nconst toPieces = (text) => {\n  const out = [];\n  for (const para of (text || '').split(/\\n{2,}/).map(s => s.trim()).filter(Boolean)) {\n    let rest = para;\n    while (rest.length > MAX_CHARS) {\n      const win = rest.slice(0, MAX_CHARS);\n      const cut = Math.max(win.lastIndexOf('\\n'), win.lastIndexOf('. '), win.lastIndexOf('؟'), win.lastIndexOf('! '), win.lastIndexOf('، '));\n      const at = cut > MAX_CHARS * 0.5 ? cut + 1 : MAX_CHARS;\n      out.push(rest.slice(0, at).trim());\n      rest = rest.slice(at).trim();\n    }\n    if (rest) out.push(rest);\n  }\n  return out;\n};\n\nconst chunks = [];\nconst push = (p, ord, content) => chunks.push({\n  document_id: doc.id, case_id: doc.case_id, owner_id: doc.owner_id,\n  page_number: p.page_number, ordinal: ord, content,\n  token_count: Math.ceil(content.length / 3.5)\n});\n\nfor (const p of pages) {\n  let buf = '', ord = 0;\n  for (const piece of toPieces(p.text)) {\n    if (buf && (buf + '\\n\\n' + piece).length > MAX_CHARS) { push(p, ord++, buf); buf = piece; }\n    else buf = buf ? `${buf}\\n\\n${piece}` : piece;\n  }\n  if (buf) push(p, ord++, buf);\n}\n\nreturn [{ json: { chunks, texts: chunks.map(c => c.content) } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        -48
+      ],
+      "id": "79ce3ba8-03a9-437a-88a7-d1ddaeab2233",
+      "name": "Code: Chunk Pages"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://ujibgmvsldgwbnrbalpf.supabase.co/storage/v1/object/sign/case-documents/{{ $('Postgres: Load Document').first().json.storage_path.split('/').map(encodeURIComponent).join('/') }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"expiresIn\": 900 }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1568,
+        32
+      ],
+      "id": "d907afb9-35fd-4e3f-821e-f6ac4c331c60",
+      "name": "HTTP Request: Signed URL",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "supabaseApi": {
+          "id": "KCGG3fqp2jj7lJRH",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH u AS (\n  UPDATE public.document_pages\n     SET status = 'ready'\n   WHERE document_id = $1::uuid\n     AND page_number = ANY(ARRAY(SELECT jsonb_array_elements_text($2::jsonb)::int))\n  RETURNING 1\n)\nSELECT count(*)::int AS pages_marked_ready FROM u;",
+        "options": {
+          "queryReplacement": "={{ [$('Postgres: Load Document').first().json.id, JSON.stringify($('Code: OCR Pages').first().json.pages.map(p => p.page_number))] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        3856,
+        -48
+      ],
+      "id": "24e3b9ba-19f7-41a0-9c65-34ec2bb40aed",
+      "name": "Postgres: Mark Pages Ready",
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c8bbef21-0c66-45a8-8a69-86308e5c0b85",
+              "leftValue": "={{ (() => { const doc = $('Postgres: Load Document').first().json; const ocr = $('Code: OCR Pages').first().json; const batch = $('Edit Fields: Parse Input').first().json.batch_size; const pages = ocr.pages ?? []; if (doc.mime_type !== 'application/pdf' || pages.length === 0) return false; const last = Math.max(...pages.map(p => p.page_number)); return ocr.total_pages_in_file != null ? last < ocr.total_pages_in_file : pages.length === batch; })() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        4080,
+        -48
+      ],
+      "id": "fc1d0eb9-8e1e-480a-8391-0640c513a743",
+      "name": "IF: More Pages?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://mashora.app.n8n.cloud/webhook/wf-01-ingest",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ document_id: $('Postgres: Load Document').first().json.id, next_page: Math.max(...$('Code: OCR Pages').first().json.pages.map(p => p.page_number)) + 1 }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4304,
+        -96
+      ],
+      "id": "90e90004-7fed-46e4-9801-16e835bea984",
+      "name": "HTTP Request: Self-Call /wf-01-ingest",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "RYsIqneTbFfX4yyM",
+          "name": "Mashoora Webhook Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "a1f3c2d4-5b6e-4f70-8a91-0b2c3d4e5f60",
+              "leftValue": "={{ $json.status }}",
+              "operator": {
+                "operation": "equals",
+                "type": "string"
+              },
+              "rightValue": "processing"
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          }
+        },
+        "options": {}
+      },
+      "id": "6700731b-7450-436a-ba2d-fc43f5afeb28",
+      "name": "IF: processing?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        224
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "335fa5f0-2a1b-42c6-bfed-bb5266b2e1b0",
+      "name": "Stop quietly",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b2c3d4e5-6f70-4a81-9b02-1c3d4e5f6071",
+              "name": "start_page",
+              "type": "number",
+              "value": "={{ (() => { const d = $('Postgres: Load Document').first().json; const p = $('Edit Fields: Parse Input').first().json; if (d.status !== 'processing') return 1; return p.requested_next_page > 0 ? p.requested_next_page : (d.pages_done ?? 0) + 1; })() }}"
+            },
+            {
+              "id": "c3d4e5f6-7081-4b92-8c13-2d4e5f607182",
+              "name": "end_page",
+              "type": "number",
+              "value": "={{ (() => { const d = $('Postgres: Load Document').first().json; const p = $('Edit Fields: Parse Input').first().json; const s = d.status !== 'processing' ? 1 : (p.requested_next_page > 0 ? p.requested_next_page : (d.pages_done ?? 0) + 1); return s + p.batch_size - 1; })() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "43a19d6d-dc81-4acf-a0e5-38a3158b53e0",
+      "name": "Edit Fields: Compute Batch Range",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE public.case_documents SET page_count = coalesce(page_count, pages_done) WHERE id = $1::uuid RETURNING id;",
+        "options": {
+          "queryReplacement": "={{ [$('Postgres: Load Document').first().json.id] }}"
+        }
+      },
+      "id": "4eff0b89-6b9d-4d41-b08f-7bc61fc03274",
+      "name": "Postgres: Set page_count",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        4304,
+        208
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "d4e5f607-1829-4a3b-9c4d-5e6f70819203",
+              "leftValue": "={{ $json.chunks.length }}",
+              "operator": {
+                "operation": "gt",
+                "type": "number"
+              },
+              "rightValue": 0
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          }
+        },
+        "options": {}
+      },
+      "id": "bef20509-db1e-45f5-b9ec-bd88ed59b335",
+      "name": "IF: Has Chunks?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2912,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "chunks",
+        "options": {}
+      },
+      "id": "f77719d9-d5a2-4b13-a805-ba0e01afaee9",
+      "name": "Split Out: chunks",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        3136,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "document_chunks_ingest"
+        },
+        "embeddingBatchSize": 100,
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "id": "18bef219-a176-475f-a812-28d24a5d39b5",
+      "name": "Supabase Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        3408,
+        -224
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "KCGG3fqp2jj7lJRH",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "dimensions": 1536
+        }
+      },
+      "id": "b9a919b8-2d93-4402-90cc-8c17dd60335f",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        3376,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.content }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "document_id",
+                "value": "={{ $json.document_id }}"
+              },
+              {
+                "name": "case_id",
+                "value": "={{ $json.case_id }}"
+              },
+              {
+                "name": "owner_id",
+                "value": "={{ $json.owner_id }}"
+              },
+              {
+                "name": "page_number",
+                "value": "={{ $json.page_number }}"
+              },
+              {
+                "name": "ordinal",
+                "value": "={{ $json.ordinal }}"
+              },
+              {
+                "name": "token_count",
+                "value": "={{ $json.token_count }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "cbe64a30-73ee-48e9-b64e-1c9e6241bde9",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        3504,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 4000,
+        "options": {}
+      },
+      "id": "bad1289d-da53-46f9-88ba-5fd4aaf653dd",
+      "name": "Recursive Character Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        3584,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "destinationKey": "file_b64",
+        "options": {}
+      },
+      "id": "9f9474b5-f9d6-4626-85f1-3dac19ca3690",
+      "name": "Extract From File: To Base64",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        2176,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://ujibgmvsldgwbnrbalpf.supabase.co/storage/v1' + $json.signedURL }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "id": "d8be7450-0ebf-4cb6-b233-8eb86a13faa2",
+      "name": "HTTP Request: Download File",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1808,
+        288
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => {\n  const doc = $('Postgres: Load Document').first().json;\n  const range = $('Edit Fields: Compute Batch Range').first().json;\n  const isPdf = doc.mime_type === 'application/pdf';\n  const s = isPdf ? range.start_page : 1;\n  const e = isPdf ? range.end_page : 1;\n  const prompt = [\n    'You are an OCR engine. The attached ' + (isPdf ? 'PDF' : 'image') + ' is a legal case document, mostly in Arabic.',\n    isPdf ? `Transcribe ONLY pages ${s} to ${e} of the PDF (1-based, inclusive). Leave out any page number in that range that does not exist in the file.` : 'Transcribe the image as page 1.',\n    'Copy the text exactly as written, in its original language and spelling. Do not translate, summarize, correct or add anything.',\n    'Keep the natural reading order (right-to-left for Arabic). Separate paragraphs with a blank line. Write tables as Markdown tables.',\n    'Write [ختم] for a stamp and [توقيع] for a signature instead of describing them. Leave out headers or footers that only show a page number.',\n    'For a blank page return an empty text.',\n    'Set handwritten to true if most of the page is handwritten. Set legibility to good, poor (parts hard to read) or unreadable.',\n    'Set total_pages to the number of pages in the whole file.'\n  ].join('\\n');\n  return JSON.stringify({\n    contents: [{ role: 'user', parts: [ { inlineData: { mimeType: doc.mime_type, data: $json.file_b64 } }, { text: prompt } ] }],\n    generationConfig: {\n      responseMimeType: 'application/json',\n      responseSchema: {\n        type: 'OBJECT',\n        properties: {\n          total_pages: { type: 'INTEGER' },\n          pages: { type: 'ARRAY', items: { type: 'OBJECT', properties: {\n            page_number: { type: 'INTEGER' },\n            text: { type: 'STRING' },\n            handwritten: { type: 'BOOLEAN' },\n            legibility: { type: 'STRING', enum: ['good', 'poor', 'unreadable'] }\n          }, required: ['page_number', 'text', 'handwritten', 'legibility'] } }\n        },\n        required: ['total_pages', 'pages']\n      },\n      maxOutputTokens: 65536,\n      thinkingConfig: { thinkingLevel: 'low' }\n    }\n  });\n})() }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "0bc51bbf-4803-4164-8042-870a224359ed",
+      "name": "HTTP Request: Gemini OCR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        288
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "WLqhjFgRYN9Qa16v",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns the Gemini answer into { total_pages_in_file, pages: [{ page_number, text, ocr_confidence, quality, quality_notes }] }\n// Error messages never include case text.\nconst doc = $('Postgres: Load Document').first().json;\nconst range = $('Edit Fields: Compute Batch Range').first().json;\nconst isPdf = doc.mime_type === 'application/pdf';\nconst start = isPdf ? Number(range.start_page) : 1;\nconst end = isPdf ? Number(range.end_page) : 1;\n\nconst res = $input.first().json;\nconst cand = res.candidates?.[0];\nif (!cand) throw new Error(`Gemini returned no result (blockReason: ${res.promptFeedback?.blockReason ?? 'unknown'})`);\nif (cand.finishReason && cand.finishReason !== 'STOP') throw new Error(`Gemini stopped early: ${cand.finishReason}`);\n\nconst raw = (cand.content?.parts ?? [])\n  .filter(p => !p.thought && typeof p.text === 'string')\n  .map(p => p.text)\n  .join('');\nlet out;\ntry { out = JSON.parse(raw); } catch (e) { throw new Error('Gemini response was not valid JSON'); }\n\nconst total = Number.isInteger(out.total_pages) && out.total_pages > 0 ? out.total_pages : null;\nconst seen = new Set();\nconst pages = (out.pages ?? [])\n  .map(p => ({ ...p, page_number: isPdf ? Number(p.page_number) : 1 }))\n  .filter(p => Number.isInteger(p.page_number)\n    && p.page_number >= start && p.page_number <= end\n    && (total === null || p.page_number <= total)\n    && !seen.has(p.page_number) && seen.add(p.page_number))\n  .sort((a, b) => a.page_number - b.page_number)\n  .map(p => {\n    const text = String(p.text ?? '').trim();\n    let quality = 'ok', quality_notes = null;\n    if (text.length < 20) { quality = 'unreadable'; quality_notes = 'Less than 20 characters extracted'; }\n    else if (p.legibility === 'unreadable') { quality = 'unreadable'; quality_notes = 'Marked unreadable by OCR'; }\n    else if (p.handwritten) { quality = 'handwritten'; quality_notes = 'Handwriting detected'; }\n    else if (p.legibility === 'poor') { quality = 'low_confidence'; quality_notes = 'Parts of the page are hard to read'; }\n    return { page_number: p.page_number, text, ocr_confidence: null, quality, quality_notes };\n  });\n\nreturn [{ json: { total_pages_in_file: isPdf ? total : 1, pages } }];\n"
+      },
+      "id": "8bf19a7e-927a-4dee-8421-cd21c0ed8bb1",
+      "name": "Code: OCR Pages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2624,
+        288
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields: Parse Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields: Parse Input": {
+      "main": [
+        [
+          {
+            "node": "Postgres: Load Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: Load Document": {
+      "main": [
+        [
+          {
+            "node": "IF: pending or failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: pending or failed?": {
+      "main": [
+        [
+          {
+            "node": "Postgres: start_document",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "IF: processing?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: pages.length > 0?": {
+      "main": [
+        [
+          {
+            "node": "Split Out: pages",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Postgres: Set page_count",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out: pages": {
+      "main": [
+        [
+          {
+            "node": "Postgres: Upsert document_pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: Upsert document_pages": {
+      "main": [
+        [
+          {
+            "node": "Code: Chunk Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: Mark Pages Ready": {
+      "main": [
+        [
+          {
+            "node": "IF: More Pages?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: More Pages?": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: Self-Call /wf-01-ingest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Postgres: Set page_count",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: processing?": {
+      "main": [
+        [
+          {
+            "node": "Postgres: touch_document_heartbeat",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop quietly",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: start_document": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields: Compute Batch Range",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: touch_document_heartbeat": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields: Compute Batch Range",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields: Compute Batch Range": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: Signed URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: Set page_count": {
+      "main": [
+        [
+          {
+            "node": "Postgres: finalize_document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Chunk Pages": {
+      "main": [
+        [
+          {
+            "node": "IF: Has Chunks?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: Has Chunks?": {
+      "main": [
+        [
+          {
+            "node": "Split Out: chunks",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Postgres: Mark Pages Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out: chunks": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store": {
+      "main": [
+        [
+          {
+            "node": "Postgres: Mark Pages Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: Signed URL": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: Download File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: Download File": {
+      "main": [
+        [
+          {
+            "node": "Extract From File: To Base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract From File: To Base64": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: Gemini OCR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: Gemini OCR": {
+      "main": [
+        [
+          {
+            "node": "Code: OCR Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: OCR Pages": {
+      "main": [
+        [
+          {
+            "node": "IF: pages.length > 0?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "errorWorkflow": "zMGX0C5PJ8unhT6J"
+  },
+  "versionId": "601616fa-3d4f-4fb1-8050-eef2bb822ff0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
+  "id": "xUYtZ4f39hCge9UD",
+  "tags": []
+}

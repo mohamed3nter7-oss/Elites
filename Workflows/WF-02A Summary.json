@@ -1,0 +1,913 @@
+{
+  "name": "WF-02A Summary",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "wf-02a-summary",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "id": "wf02a-webhook-01",
+      "name": "1. Webhook (/wf-02a-summary)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1600,
+        240
+      ],
+      "webhookId": "d5bd345d-740e-4a76-9a71-ffc3d2ecb417",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "RYsIqneTbFfX4yyM",
+          "name": "Mashoora Webhook Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-run-uuid",
+              "leftValue": "={{ String($json.body?.run_id ?? '').trim() }}",
+              "rightValue": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "wf02a-if-uuid-01b",
+      "name": "1b. IF: Valid run_id?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1360,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bE2DgTL1kEXEM7bu",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/bE2DgTL1kEXEM7bu",
+          "cachedResultName": "SW-01 Run Bootstrap"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ String($('1. Webhook (/wf-02a-summary)').first().json.body.run_id).trim() }}",
+            "execution_id": "={{ $execution.id }}",
+            "model_id": "gpt-4o-mini",
+            "prompt_version": "wf02a-v1",
+            "schema_version": "1.0",
+            "load_chunks": true,
+            "load_notes": false,
+            "load_legal": false
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "model_id",
+              "displayName": "model_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "prompt_version",
+              "displayName": "prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "schema_version",
+              "displayName": "schema_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "load_chunks",
+              "displayName": "load_chunks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            },
+            {
+              "id": "load_notes",
+              "displayName": "load_notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            },
+            {
+              "id": "load_legal",
+              "displayName": "load_legal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "wf02a-sw01-02",
+      "name": "2. Execute Sub-workflow: SW-01 Run Bootstrap",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -1120,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-started",
+              "leftValue": "={{ $json.started === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "wf02a-if-started-03",
+      "name": "3. IF: started?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -880,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const chunks = $('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.chunks || [];\nif (!Array.isArray(chunks) || chunks.length === 0) {\n  throw new Error('WF-02A: Selected documents have 0 extracted text chunks.');\n}\n\nconst MAX_PAGES_PER_BATCH = 20;\nconst MAX_CHARS_PER_BATCH = 45000;\n\nconst batches = [];\nlet current = [];\nlet pageSet = new Set();\nlet charCount = 0;\n\nfor (const c of chunks) {\n  const content = String(c.content ?? '').trim();\n  if (!content) continue;\n  const pageKey = `${c.document_id}:${c.page_number}`;\n  const entryText = `[DOCUMENT_ID: ${c.document_id} | CHUNK_ID: ${c.chunk_id} | FILE: ${c.file_name} | PAGE: ${c.page_number}]\\n${content}`;\n\n  const pageLimitHit = pageSet.size >= MAX_PAGES_PER_BATCH && !pageSet.has(pageKey);\n  const charLimitHit = current.length > 0 && (charCount + entryText.length) > MAX_CHARS_PER_BATCH;\n\n  if (pageLimitHit || charLimitHit) {\n    batches.push(current);\n    current = [];\n    pageSet = new Set();\n    charCount = 0;\n  }\n\n  pageSet.add(pageKey);\n  current.push(entryText);\n  charCount += entryText.length;\n}\n\nif (current.length > 0) {\n  batches.push(current);\n}\nif (batches.length === 0) {\n  throw new Error('WF-02A: All chunks in the selected documents were empty.');\n}\n\nreturn batches.map((b, idx) => ({\n  json: {\n    batch_index: idx + 1,\n    total_batches: batches.length,\n    prompt_text: b.join('\\n\\n---\\n\\n')\n  }\n}));"
+      },
+      "id": "wf02a-batch-04",
+      "name": "4. Code: Group Chunks into ~20-Page Batches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "wf02a-loop-05",
+      "name": "5. Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -400,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "MpHCX1pI4Kw0cc0f",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MpHCX1pI4Kw0cc0f",
+          "cachedResultName": "SW-02 Model Call"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "system_prompt": "أنت مساعد قانوني مصري متخصص في القضايا الجنائية. استخرج الوقائع الجزئية والأطراف والتهم والتواريخ والأماكن والمبالغ من المقاطع المرفقة فقط باللغة العربية بصيغة JSON مطابقة للمخطط المطلوب. الأقسام المسموحة في الحقل section هي فقط: overview, facts, parties, charges, dates, places, amounts, other. عند استخدام القسم parties يجب وضع الاسم في data.name وتحديد الدور في data.role بواحدة فقط من القيم: accused, victim, witness, arresting_officer, prosecutor, other. لكل معلومة مستخرجة أرفق الاستشهادات في مصفوفة citations بحيث يحتوي كل استشهاد على kind بقيمة document ومعرف المستند document_id ومعرف المقطع chunk_id واقتباس حرفي مطابق تماما للنص الأصلي excerpt لا يقل عن 6 أحرف بدون علامات تنصيص إضافية أو اختصار. لا تخترع أي معلومة أو رقم مادة أو تاريخ غير وارد صراحة في المقاطع المرفقة.",
+            "user_prompt": "={{ $json.prompt_text }}",
+            "model_id": "gpt-4o-mini",
+            "schema_name": "summary_map",
+            "temperature": 0.1
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "system_prompt",
+              "displayName": "system_prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "user_prompt",
+              "displayName": "user_prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "model_id",
+              "displayName": "model_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "schema_name",
+              "displayName": "schema_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "temperature",
+              "displayName": "temperature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "wf02a-sw02-map-06",
+      "name": "6. Execute Sub-workflow: SW-02 (summary_map)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -144,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.set_run_progress($1::uuid, $2::int);",
+        "options": {
+          "queryReplacement": "={{ [$('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run.id, Math.min(75, Math.round(($('5. Loop Over Items').item.json.batch_index / $('5. Loop Over Items').item.json.total_batches) * 75))] }}"
+        }
+      },
+      "id": "wf02a-progress-07",
+      "name": "7. Postgres: set_run_progress",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        128,
+        336
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c-bidx",
+              "name": "batch_index",
+              "value": "={{ $('5. Loop Over Items').item.json.batch_index }}",
+              "type": "number"
+            },
+            {
+              "id": "c-parsed",
+              "name": "parsed",
+              "value": "={{ $('6. Execute Sub-workflow: SW-02 (summary_map)').item.json.parsed }}",
+              "type": "object"
+            },
+            {
+              "id": "c-tin",
+              "name": "tokens_in",
+              "value": "={{ Number($('6. Execute Sub-workflow: SW-02 (summary_map)').item.json.tokens_in ?? 0) }}",
+              "type": "number"
+            },
+            {
+              "id": "c-tout",
+              "name": "tokens_out",
+              "value": "={{ Number($('6. Execute Sub-workflow: SW-02 (summary_map)').item.json.tokens_out ?? 0) }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf02a-carry-07b",
+      "name": "7b. Edit Fields: Carry Map Output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        384,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const mapRuns = $input.all().map(i => i.json).filter(r => r && r.parsed);\nif (mapRuns.length === 0) {\n  throw new Error('WF-02A: Map stage produced 0 batch outputs.');\n}\n\nconst partials = mapRuns.map(r => r.parsed);\nconst map_tokens_in = mapRuns.reduce((sum, r) => sum + (Number(r.tokens_in) || 0), 0);\nconst map_tokens_out = mapRuns.reduce((sum, r) => sum + (Number(r.tokens_out) || 0), 0);\n\nreturn [{\n  json: {\n    batch_count: mapRuns.length,\n    partials,\n    map_tokens_in,\n    map_tokens_out\n  }\n}];"
+      },
+      "id": "wf02a-agg-map-08",
+      "name": "8. Code: Aggregate Map Outputs & Tokens",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -144,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "MpHCX1pI4Kw0cc0f",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MpHCX1pI4Kw0cc0f",
+          "cachedResultName": "SW-02 Model Call"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "system_prompt": "أنت مساعد قانوني مصري متخصص في القضايا الجنائية. ادمج الاستخراجات الجزئية المرفقة في ملخص نهائي شامل ومنظم للقضية الجنائية باللغة العربية بصيغة JSON مطابقة للمخطط المطلوب دون تكرار. اكتب نظرة عامة دقيقة ومحايدة في الحقل overview، ورتب الادعاءات التفصيلية في مصفوفة claims. الأقسام المسموحة في الحقل section هي فقط: overview, facts, parties, charges, dates, places, amounts, other. في قسم parties يجب أن تكون قيمة data.role واحدة فقط من: accused, victim, witness, arresting_officer, prosecutor, other. حافظ حرفيا على معرفات document_id و chunk_id والنص المقتبس excerpt كما وردت في الاستخراجات الجزئية دون تعديل أو تلخيص للاقتباس.",
+            "user_prompt": "={{ JSON.stringify($json.partials) }}",
+            "model_id": "gpt-4o-mini",
+            "schema_name": "summary_merge",
+            "temperature": 0.1
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "system_prompt",
+              "displayName": "system_prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "user_prompt",
+              "displayName": "user_prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "model_id",
+              "displayName": "model_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "schema_name",
+              "displayName": "schema_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "temperature",
+              "displayName": "temperature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "wf02a-sw02-merge-09",
+      "name": "9. Execute Sub-workflow: SW-02 (summary_merge)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        128,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.set_run_progress($1::uuid, 85);",
+        "options": {
+          "queryReplacement": "={{ [$('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run.id] }}"
+        }
+      },
+      "id": "wf02a-progress-09b",
+      "name": "9b. Postgres: set_run_progress (85%)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        368,
+        48
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.case_summaries (case_id, owner_id, run_id, overview)\nVALUES ($1::uuid, $2::uuid, $3::uuid, $4)\nRETURNING id;",
+        "options": {
+          "queryReplacement": "={{ [$('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run.case_id, $('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run.owner_id, $('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run.id, String($('9. Execute Sub-workflow: SW-02 (summary_merge)').first().json.parsed?.overview ?? '').trim()] }}"
+        }
+      },
+      "id": "wf02a-ins-summary-10",
+      "name": "10. Postgres: Insert case_summaries",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        608,
+        48
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst run = $('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run;\nconst summaryId = $('10. Postgres: Insert case_summaries').first().json.id;\nconst mergeOut = $('9. Execute Sub-workflow: SW-02 (summary_merge)').first().json;\nconst parsed = mergeOut.parsed || {};\nconst mapAgg = $('8. Code: Aggregate Map Outputs & Tokens').first().json;\n\nif (!summaryId) {\n  throw new Error('WF-02A: Failed to obtain summary_id from case_summaries insert.');\n}\n\nconst allowedSections = new Set([\n  'overview', 'facts', 'parties', 'charges', 'dates', 'places', 'amounts', 'other'\n]);\nconst allowedRoles = new Set([\n  'accused', 'victim', 'witness', 'arresting_officer', 'prosecutor', 'other'\n]);\n\nconst claims = [];\nconst citationItems = [];\nconst counters = {};\n\nfor (const c of Array.isArray(parsed.claims) ? parsed.claims : []) {\n  const claimText = String(c?.claim_text ?? '').trim();\n  if (!claimText) continue;\n\n  const id = crypto.randomUUID();\n  const rawSection = String(c?.section ?? '').trim().toLowerCase();\n  const section = allowedSections.has(rawSection) ? rawSection : 'facts';\n  const ordinal = counters[section] ?? 0;\n  counters[section] = ordinal + 1;\n\n  const data = (c?.data && typeof c.data === 'object' && !Array.isArray(c.data))\n    ? { ...c.data }\n    : {};\n  if (section === 'parties') {\n    const rawRole = String(data.role ?? '').trim().toLowerCase();\n    data.role = allowedRoles.has(rawRole) ? rawRole : 'other';\n  }\n\n  // Matches public.summary_claims columns strictly (NO run_id column on summary_claims!)\n  claims.push({\n    id,\n    summary_id: summaryId,\n    case_id: run.case_id,\n    owner_id: run.owner_id,\n    section,\n    ordinal,\n    claim_text: claimText,\n    data\n  });\n\n  citationItems.push({\n    target_id: id,\n    citations: Array.isArray(c?.citations) ? c.citations : []\n  });\n}\n\nconst total_tokens_in = (Number(mapAgg.map_tokens_in) || 0) + (Number(mergeOut.tokens_in) || 0);\nconst total_tokens_out = (Number(mapAgg.map_tokens_out) || 0) + (Number(mergeOut.tokens_out) || 0);\n// gpt-4o-mini pricing: $0.15 / 1M input tokens, $0.60 / 1M output tokens\nconst cost_usd = Number(((total_tokens_in * 0.00000015) + (total_tokens_out * 0.00000060)).toFixed(4));\n\nreturn [{\n  json: {\n    summary_id: summaryId,\n    claims,\n    citationItems,\n    total_tokens_in,\n    total_tokens_out,\n    cost_usd,\n    result_payload: {\n      summary_id: summaryId,\n      overview: String(parsed.overview ?? '').trim(),\n      claim_count: claims.length,\n      claims: parsed.claims || []\n    }\n  }\n}];"
+      },
+      "id": "wf02a-prep-claims-11",
+      "name": "11. Code: Prepare Claims & Citations Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-claims-len",
+              "leftValue": "={{ $json.claims.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "wf02a-if-claims-12",
+      "name": "12. IF: claims.length > 0?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1104,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH ins AS (\n  INSERT INTO public.summary_claims (\n    id,\n    summary_id,\n    case_id,\n    owner_id,\n    section,\n    ordinal,\n    claim_text,\n    data\n  )\n  SELECT\n    r.id,\n    r.summary_id,\n    r.case_id,\n    r.owner_id,\n    r.section::public.summary_section,\n    r.ordinal,\n    r.claim_text,\n    COALESCE(r.data, '{}'::jsonb)\n  FROM jsonb_to_recordset($1::jsonb) AS r(\n    id         uuid,\n    summary_id uuid,\n    case_id    uuid,\n    owner_id   uuid,\n    section    text,\n    ordinal    int,\n    claim_text text,\n    data       jsonb\n  )\n  RETURNING id\n)\nSELECT count(*)::int AS inserted_claims_count FROM ins;",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($('11. Code: Prepare Claims & Citations Payload').first().json.claims)] }}"
+        }
+      },
+      "id": "wf02a-ins-claims-13",
+      "name": "13. Postgres: Bulk Insert summary_claims",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1360,
+        -64
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "dehEFTONbI3GGGcW",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/dehEFTONbI3GGGcW",
+          "cachedResultName": "SW-03 Citations Validator"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ $('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run.id }}",
+            "case_id": "={{ $('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run.case_id }}",
+            "owner_id": "={{ $('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run.owner_id }}",
+            "target_type": "summary_claim",
+            "items": "={{ $('11. Code: Prepare Claims & Citations Payload').first().json.citationItems }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "case_id",
+              "displayName": "case_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "owner_id",
+              "displayName": "owner_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "target_type",
+              "displayName": "target_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "items",
+              "displayName": "items",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array"
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "wf02a-sw03-15",
+      "name": "15. Execute Sub-workflow: SW-03 Citations Validator",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1616,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.complete_run($1::uuid, $2::jsonb, $3::int, $4::int, $5::numeric);",
+        "options": {
+          "queryReplacement": "={{ [$('2. Execute Sub-workflow: SW-01 Run Bootstrap').first().json.run.id, JSON.stringify($('11. Code: Prepare Claims & Citations Payload').first().json.result_payload), $('11. Code: Prepare Claims & Citations Payload').first().json.total_tokens_in, $('11. Code: Prepare Claims & Citations Payload').first().json.total_tokens_out, $('11. Code: Prepare Claims & Citations Payload').first().json.cost_usd] }}"
+        }
+      },
+      "id": "wf02a-complete-16",
+      "name": "16. Postgres: complete_run",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1904,
+        48
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "1. Webhook (/wf-02a-summary)": {
+      "main": [
+        [
+          {
+            "node": "1b. IF: Valid run_id?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1b. IF: Valid run_id?": {
+      "main": [
+        [
+          {
+            "node": "2. Execute Sub-workflow: SW-01 Run Bootstrap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Execute Sub-workflow: SW-01 Run Bootstrap": {
+      "main": [
+        [
+          {
+            "node": "3. IF: started?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. IF: started?": {
+      "main": [
+        [
+          {
+            "node": "4. Code: Group Chunks into ~20-Page Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Code: Group Chunks into ~20-Page Batches": {
+      "main": [
+        [
+          {
+            "node": "5. Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "8. Code: Aggregate Map Outputs & Tokens",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "6. Execute Sub-workflow: SW-02 (summary_map)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6. Execute Sub-workflow: SW-02 (summary_map)": {
+      "main": [
+        [
+          {
+            "node": "7. Postgres: set_run_progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7. Postgres: set_run_progress": {
+      "main": [
+        [
+          {
+            "node": "7b. Edit Fields: Carry Map Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7b. Edit Fields: Carry Map Output": {
+      "main": [
+        [
+          {
+            "node": "5. Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8. Code: Aggregate Map Outputs & Tokens": {
+      "main": [
+        [
+          {
+            "node": "9. Execute Sub-workflow: SW-02 (summary_merge)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9. Execute Sub-workflow: SW-02 (summary_merge)": {
+      "main": [
+        [
+          {
+            "node": "9b. Postgres: set_run_progress (85%)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9b. Postgres: set_run_progress (85%)": {
+      "main": [
+        [
+          {
+            "node": "10. Postgres: Insert case_summaries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10. Postgres: Insert case_summaries": {
+      "main": [
+        [
+          {
+            "node": "11. Code: Prepare Claims & Citations Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11. Code: Prepare Claims & Citations Payload": {
+      "main": [
+        [
+          {
+            "node": "12. IF: claims.length > 0?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12. IF: claims.length > 0?": {
+      "main": [
+        [
+          {
+            "node": "13. Postgres: Bulk Insert summary_claims",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "16. Postgres: complete_run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "13. Postgres: Bulk Insert summary_claims": {
+      "main": [
+        [
+          {
+            "node": "15. Execute Sub-workflow: SW-03 Citations Validator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "15. Execute Sub-workflow: SW-03 Citations Validator": {
+      "main": [
+        [
+          {
+            "node": "16. Postgres: complete_run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "errorWorkflow": "zMGX0C5PJ8unhT6J",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "versionId": "0e553690-8a2e-465f-8c24-6e9967a11cdd",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
+  "id": "9LypiFPrDNRdozul",
+  "tags": []
+}
