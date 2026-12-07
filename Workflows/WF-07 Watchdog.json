@@ -1,0 +1,106 @@
+{
+  "name": "WF_07 Watchdog",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -352,
+        16
+      ],
+      "id": "49af3fdf-2f93-4385-ae50-43750566bb2b",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.fail_stale_runs(30, 10) AS failed_run_id;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        -64,
+        16
+      ],
+      "id": "68acf548-320f-4600-a1e2-8a58ea52a1c6",
+      "name": "Postgress:fail_stale_runs",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.fail_stale_documents(15, 10) AS failed_document_id;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        176,
+        16
+      ],
+      "id": "9bffe093-992e-4e5b-8c25-1f9a573f829a",
+      "name": "Postgres:fail_stale_documents",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "AcgYd532Rv7gGdLh",
+          "name": "Mashoora Supabase Postgres"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Postgress:fail_stale_runs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgress:fail_stale_runs": {
+      "main": [
+        [
+          {
+            "node": "Postgres:fail_stale_documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "6d5a1db3-2d87-4227-9760-7e4a80ce69be",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "Jt6Z0uuL1uOFEkUn",
+  "tags": []
+}
